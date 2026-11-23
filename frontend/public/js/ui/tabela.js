@@ -16,6 +16,7 @@ export function exibirCarregando() {
   corpoTabela.replaceChildren();
 
   const linha = document.createElement('tr');
+  linha.className = 'linha-carregando';
   const celula = document.createElement('td');
   celula.colSpan = TOTAL_COLUNAS;
   celula.className = 'tabela-carregando';
@@ -44,25 +45,32 @@ export function renderizarTabela(pessoas, acoes) {
 function criarLinha(pessoa, acoes) {
   const linha = document.createElement('tr');
   linha.append(
-    criarCelula(pessoa.nome),
-    criarCelula(formatarCpf(pessoa.cpf)),
-    criarCelula(pessoa.rg),
-    criarCelula(pessoa.nome_genitora),
+    criarCelula(pessoa.nome, 'Nome', 'celula-nome'),
+    criarCelula(formatarCpf(pessoa.cpf), 'CPF', 'celula-documento'),
+    criarCelula(pessoa.rg, 'RG', 'celula-documento'),
+    criarCelula(pessoa.nome_genitora, 'Nome da genitora', 'celula-texto'),
     criarCelulaAcoes(pessoa, acoes),
   );
 
   return linha;
 }
 
-function criarCelula(texto) {
+function criarCelula(texto, rotulo, classe = '') {
   const celula = document.createElement('td');
   celula.textContent = texto;
+  celula.setAttribute('data-rotulo', rotulo);
+
+  if (classe !== '') {
+    celula.className = classe;
+  }
 
   return celula;
 }
 
 function criarCelulaAcoes(pessoa, { aoEditar, aoRemover }) {
   const celula = document.createElement('td');
+  celula.className = 'celula-acoes';
+  celula.setAttribute('data-rotulo', 'Ações');
   const grupo = document.createElement('div');
   grupo.className = 'grupo-acoes';
 

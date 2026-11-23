@@ -1,6 +1,8 @@
 import { testeApi } from './grupos/api.js';
 import { testeCpf } from './grupos/cpf.js';
 import { testeFormulario } from './grupos/formulario.js';
+import { testeNavegacao } from './grupos/navegacao.js';
+import { testeTabela } from './grupos/tabela.js';
 import { testeValidacao } from './grupos/validacao.js';
 
 /**
@@ -19,6 +21,8 @@ const testes = [
   ['validação', testeValidacao],
   ['api', testeApi],
   ['formulário', testeFormulario],
+  ['tabela', testeTabela],
+  ['navegação', testeNavegacao],
 ];
 
 const inicio = performance.now();

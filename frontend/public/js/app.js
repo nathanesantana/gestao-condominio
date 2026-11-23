@@ -1,5 +1,5 @@
 import { ApiError, pessoasApi } from './api.js';
-import { validarPessoa } from './validador.js';
+import { validarPessoa, validarTrocaSenha } from './validador.js';
 import * as ui from './ui.js';
 
 /**
@@ -105,13 +105,87 @@ async function excluirPessoa(pessoa) {
   }
 }
 
+function secaoDoHash() {
+  return window.location.hash.replace(/^#/, '') || 'pessoas';
+}
+
+function sincronizarHash(secao) {
+  const destino = `#${secao}`;
+
+  if (window.location.hash !== destino) {
+    window.history.replaceState(null, '', destino);
+  }
+}
+
+function navegarPara(secao) {
+  const ativa = ui.selecionarSecao(secao);
+  sincronizarHash(ativa);
+
+  if (ativa === 'trocar-senha') {
+    ui.limparErrosSenha();
+    ui.limparMensagemSenha();
+  }
+}
+
+function salvarTrocaSenha(evento) {
+  evento.preventDefault();
+
+  const dados = ui.obterDadosTrocaSenha();
+  const erros = validarTrocaSenha(dados);
+
+  if (Object.keys(erros).length > 0) {
+    ui.mostrarErrosSenha(erros);
+    ui.exibirMensagemSenha('Revise os campos destacados antes de continuar.', 'erro');
+    return;
+  }
+
+  ui.limparFormularioSenha();
+  ui.exibirMensagemSenha(
+    'Dados validados. A alteração de senha na API será ativada junto com o módulo de login.',
+    'info',
+  );
+}
+
+function sair() {
+  const aviso = 'O encerramento de sessão será ativado quando o login for implementado.';
+
+  if (ui.obterSecaoAtiva() === 'trocar-senha') {
+    ui.exibirMensagemSenha(aviso, 'info');
+    return;
+  }
+
+  ui.exibirMensagem(aviso, 'info');
+}
+
 function iniciar() {
+  ui.configurarNavegacao({
+    aoTrocarSecao: (secao) => {
+      sincronizarHash(secao);
+
+      if (secao === 'trocar-senha') {
+        ui.limparErrosSenha();
+        ui.limparMensagemSenha();
+      }
+    },
+    aoSair: sair,
+  });
+
+  window.addEventListener('hashchange', () => {
+    ui.selecionarSecao(secaoDoHash());
+  });
+
   ui.aoSubmeter(salvar);
   ui.aoCancelarEdicao(() => {
     ui.limparFormulario();
     ui.exibirMensagem('Edição cancelada.', 'info');
   });
   ui.configurarEventosDeFormulario();
+
+  ui.aoSubmeterTrocaSenha(salvarTrocaSenha);
+  ui.aoVoltarParaPessoas(() => navegarPara('pessoas'));
+  ui.configurarEventosDeSenha();
+
+  ui.selecionarSecao(secaoDoHash());
   carregarPessoas();
 }
 

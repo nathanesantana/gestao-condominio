@@ -1,4 +1,4 @@
-import { validarPessoa } from '../../public/js/validador.js';
+import { validarPessoa, validarTrocaSenha } from '../../public/js/validador.js';
 import { afirmarIgual } from '../assertivas.js';
 
 function dadosValidos(troca = {}) {
@@ -52,6 +52,57 @@ export function testeValidacao() {
     ['nome', 'cpf', 'rg', 'nome_genitora'],
     Object.keys(tudoErrado),
     'devolve um erro por campo, todos os quatro',
+  );
+  casos += 1;
+
+  afirmarIgual(
+    {},
+    validarTrocaSenha({
+      senha_atual: 'senhaAntiga1',
+      nova_senha: 'novaSenha123',
+      confirmar_senha: 'novaSenha123',
+    }),
+    'aceita troca de senha válida',
+  );
+  casos += 1;
+
+  afirmarIgual(
+    { nova_senha: 'A nova senha deve ter no mínimo 8 caracteres.' },
+    validarTrocaSenha({
+      senha_atual: 'senhaAntiga1',
+      nova_senha: 'curta',
+      confirmar_senha: 'curta',
+    }),
+    'recusa nova senha com menos de 8 caracteres',
+  );
+  casos += 1;
+
+  afirmarIgual(
+    { nova_senha: 'A nova senha deve ser diferente da senha atual.' },
+    validarTrocaSenha({
+      senha_atual: 'mesmaSenha1',
+      nova_senha: 'mesmaSenha1',
+      confirmar_senha: 'mesmaSenha1',
+    }),
+    'recusa nova senha igual à atual',
+  );
+  casos += 1;
+
+  afirmarIgual(
+    { confirmar_senha: 'A confirmação deve ser igual à nova senha.' },
+    validarTrocaSenha({
+      senha_atual: 'senhaAntiga1',
+      nova_senha: 'novaSenha123',
+      confirmar_senha: 'outraSenha99',
+    }),
+    'recusa confirmação diferente da nova senha',
+  );
+  casos += 1;
+
+  afirmarIgual(
+    ['senha_atual', 'nova_senha', 'confirmar_senha'],
+    Object.keys(validarTrocaSenha({ senha_atual: '', nova_senha: '', confirmar_senha: '' })),
+    'exige todos os campos na troca de senha',
   );
   casos += 1;
 
