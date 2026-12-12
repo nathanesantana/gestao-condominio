@@ -10,7 +10,7 @@ use App\Database\SqlDialect;
 use App\Database\SqliteDialect;
 use App\Database\SqliteDriver;
 use App\Domain\Cpf;
-use App\Domain\Pessoa;
+use App\Domain\Morador;
 use App\Exception\CpfConflictException;
 use App\Exception\HttpException;
 use App\Exception\IntegrityConflictException;
@@ -18,7 +18,7 @@ use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
 use App\Http\ErrorHandler;
-use App\Repository\PdoPessoaRepository;
+use App\Repository\PdoMoradorRepository;
 
 /**
  * O tradutor de exceções, dialetos SQL e registro de drivers.
@@ -53,9 +53,9 @@ function testeErros(): int
     afirmarIgual('GET, POST', $metodo->headers['Allow'] ?? '', 'com a lista de verbos no cabeçalho Allow');
     $casos++;
 
-    $ausente = $handler->toResponse(new NotFoundException('Pessoa não encontrada.'));
+    $ausente = $handler->toResponse(new NotFoundException('Morador não encontrado.'));
     afirmarIgual(
-        [404, 'not_found', 'Pessoa não encontrada.'],
+        [404, 'not_found', 'Morador não encontrado.'],
         [$ausente->status, $ausente->body['error']['code'] ?? '', $ausente->body['error']['message'] ?? ''],
         'recurso ausente responde 404 com a mensagem da exceção',
     );
@@ -70,10 +70,10 @@ function testeErros(): int
     $conflito = null;
 
     try {
-        (new PdoPessoaRepository($pdo = bancoEmMemoria(), new SqliteDialect()))
-            ->criar(new Pessoa(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima'));
-        (new PdoPessoaRepository($pdo, new SqliteDialect()))
-            ->criar(new Pessoa(null, 'Outra Pessoa', new Cpf('11144477735'), 'MG-1', 'Ana'));
+        (new PdoMoradorRepository($pdo = bancoEmMemoria(), new SqliteDialect()))
+            ->criar(new Morador(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima'));
+        (new PdoMoradorRepository($pdo, new SqliteDialect()))
+            ->criar(new Morador(null, 'Outro Morador', new Cpf('11144477735'), 'MG-1', 'Ana'));
         afirmar('o UNIQUE do schema deveria recusar o CPF repetido', false);
     } catch (CpfConflictException $recusado) {
         $conflito = $handler->toResponse($recusado);
@@ -86,22 +86,22 @@ function testeErros(): int
     );
     $casos++;
     afirmarIgual(
-        ['cpf' => 'Já existe uma pessoa cadastrada com este CPF.'],
+        ['cpf' => 'Já existe um morador cadastrado com este CPF.'],
         $conflito?->body['error']['fields'] ?? [],
         'e aponta o campo cpf, como o 422 faria',
     );
     $casos++;
     afirmarIgual(
-        'Já existe uma pessoa cadastrada com este CPF.',
+        'Já existe um morador cadastrado com este CPF.',
         $conflito?->body['error']['message'] ?? '',
         'com a mesma frase da pré-checagem',
     );
     $casos++;
 
-    // Dialeto MySQL reconhece Duplicate entry na chave uk_pessoas_cpf sem acoplar ErrorHandler ao PDO.
+    // Dialeto MySQL reconhece Duplicate entry na chave uk_moradores_cpf sem acoplar ErrorHandler ao PDO.
     $mysqlDialect = new MysqlDialect();
     $erroMysql = new PDOException(
-        "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '11144477735' for key 'pessoas.uk_pessoas_cpf'",
+        "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '11144477735' for key 'moradores.uk_moradores_cpf'",
         23000,
     );
     afirmar(
@@ -116,12 +116,12 @@ function testeErros(): int
     $casos++;
 
     // Violação de integridade genérica (ex.: NOT NULL) vira IntegrityConflictException -> 409 genérico.
-    $arquivoIntegridade = sys_get_temp_dir() . '/crud-pessoas-integridade.log';
+    $arquivoIntegridade = sys_get_temp_dir() . '/gestao-condominio-integridade.log';
     @unlink($arquivoIntegridade);
     $logAnteriorIntegridade = ini_set('error_log', $arquivoIntegridade);
     $outraIntegridade = $handler->toResponse(
         new IntegrityConflictException(
-            previous: new PDOException('NOT NULL constraint failed: pessoas.nome', 23000),
+            previous: new PDOException('NOT NULL constraint failed: moradores.nome', 23000),
         ),
     );
     ini_set('error_log', $logAnteriorIntegridade === false ? '' : $logAnteriorIntegridade);
@@ -169,7 +169,7 @@ function testeErros(): int
     afirmarIgual('custom', $factory->create('custom', [])->description(), 'aceita registrar novo driver sem alterar a fábrica');
     $casos++;
 
-    $arquivoDeLog = sys_get_temp_dir() . '/crud-pessoas-erro.log';
+    $arquivoDeLog = sys_get_temp_dir() . '/gestao-condominio-erro.log';
     @unlink($arquivoDeLog);
     $logAnterior = ini_set('error_log', $arquivoDeLog);
     $interno = $handler->toResponse(new RuntimeException('senha=segredo vazou no log'));

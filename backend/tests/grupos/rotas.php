@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use App\Domain\Cpf;
-use App\Domain\PaginaDePessoas;
-use App\Domain\Pessoa;
+use App\Domain\Morador;
+use App\Domain\PaginaDeMoradores;
 use App\Exception\HttpException;
-use App\Http\PessoaPresenter;
+use App\Http\MoradorPresenter;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
@@ -48,7 +48,7 @@ function testeRotas(): int
     afirmarIgual(0, $construcoes, '/health não constrói o controller nem abre PDO');
     $casos++;
 
-    $ausente = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pessoas/abc')));
+    $ausente = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/moradores/abc')));
     afirmar(
         'id não numérico não casa com {id:int}',
         $ausente instanceof HttpException
@@ -60,7 +60,7 @@ function testeRotas(): int
     afirmarIgual(0, $construcoes, 'e o controller segue sem ser construído');
     $casos++;
 
-    $disparou = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/pessoas')));
+    $disparou = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/moradores')));
     afirmar(
         'a fábrica é chamada quando a rota casa',
         $disparou instanceof RuntimeException,
@@ -80,8 +80,8 @@ function testeRotas(): int
     );
     $casos++;
 
-    $comQuery = pedidoDeTeste('GET', '/pessoas?pagina=2&por_pagina=5');
-    afirmarIgual('/pessoas', $comQuery->path(), 'path ignora a query string');
+    $comQuery = pedidoDeTeste('GET', '/moradores?pagina=2&por_pagina=5');
+    afirmarIgual('/moradores', $comQuery->path(), 'path ignora a query string');
     $casos++;
     afirmarIgual('2', $comQuery->query('pagina'), 'lê parâmetro pagina da query string');
     $casos++;
@@ -94,14 +94,14 @@ function testeRotas(): int
     afirmarIgual(10, $comQuery->queryInt('inexistente', 10), 'queryInt devolve padrão quando ausente');
     $casos++;
 
-    $queryInvalida = pedidoDeTeste('GET', '/pessoas?pagina=abc&por_pagina=0');
+    $queryInvalida = pedidoDeTeste('GET', '/moradores?pagina=abc&por_pagina=0');
     afirmarIgual(1, $queryInvalida->queryInt('pagina', 1), 'queryInt ignora texto não numérico');
     $casos++;
     afirmarIgual(10, $queryInvalida->queryInt('por_pagina', 10), 'queryInt ignora zero');
     $casos++;
 
-    $apresentado = PessoaPresenter::paginated(new PaginaDePessoas(
-        [new Pessoa(1, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1', 'Ana')],
+    $apresentado = MoradorPresenter::paginated(new PaginaDeMoradores(
+        [new Morador(1, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1', 'Ana')],
         12,
         2,
         5,
@@ -117,10 +117,10 @@ function testeRotas(): int
             'tem_proxima' => true,
         ],
         $apresentado['meta'],
-        'PessoaPresenter::paginated centraliza o formato JSON de meta',
+        'MoradorPresenter::paginated centraliza o formato JSON de meta',
     );
     $casos++;
-    afirmarIgual('11144477735', $apresentado['data'][0]['cpf'], 'PessoaPresenter::paginated serializa os itens em data');
+    afirmarIgual('11144477735', $apresentado['data'][0]['cpf'], 'MoradorPresenter::paginated serializa os itens em data');
     $casos++;
 
     unset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'], $_SERVER['CONTENT_TYPE']);

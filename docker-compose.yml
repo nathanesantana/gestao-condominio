@@ -1,14 +1,14 @@
-name: crud-pessoas
+name: gestao-condominio
 
 services:
   mysql:
     image: mysql:8.4
-    container_name: crud-pessoas-mysql
+    container_name: gestao-condominio-mysql
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev}
-      MYSQL_DATABASE: ${DB_NAME:-crud_pessoas}
-      MYSQL_USER: ${DB_USER:-crud_user}
-      MYSQL_PASSWORD: ${DB_PASS:-crud_pass}
+      MYSQL_DATABASE: ${DB_NAME:-gestao_condominio}
+      MYSQL_USER: ${DB_USER:-condominio_user}
+      MYSQL_PASSWORD: ${DB_PASS:-condominio_pass}
     ports:
       - "${DB_EXTERNAL_PORT:-3306}:3306"
     volumes:
@@ -23,14 +23,14 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: crud-pessoas-backend
+    container_name: gestao-condominio-backend
     environment:
       DB_DRIVER: mysql
       DB_HOST: mysql
       DB_PORT: "3306"
-      DB_NAME: ${DB_NAME:-crud_pessoas}
-      DB_USER: ${DB_USER:-crud_user}
-      DB_PASS: ${DB_PASS:-crud_pass}
+      DB_NAME: ${DB_NAME:-gestao_condominio}
+      DB_USER: ${DB_USER:-condominio_user}
+      DB_PASS: ${DB_PASS:-condominio_pass}
       CORS_ALLOWED_ORIGINS: "http://localhost:8080,http://127.0.0.1:8080"
     ports:
       - "8081:80"
@@ -51,7 +51,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    container_name: crud-pessoas-frontend
+    container_name: gestao-condominio-frontend
     ports:
       - "8080:80"
     depends_on:

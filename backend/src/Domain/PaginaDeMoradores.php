@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Domain;
 
 /**
- * Resultado imutável de uma listagem paginada de pessoas.
+ * Resultado imutável de uma listagem paginada de moradores.
  */
-final class PaginaDePessoas
+final class PaginaDeMoradores
 {
     /**
-     * @param Pessoa[] $itens
+     * @param Morador[] $itens
      */
     public function __construct(
         private readonly array $itens,
@@ -22,7 +22,7 @@ final class PaginaDePessoas
     }
 
     /**
-     * @return Pessoa[]
+     * @return Morador[]
      */
     public function itens(): array
     {
@@ -59,3 +59,4 @@ final class PaginaDePessoas
         return $this->pagina < $this->totalPaginas;
     }
 }
+

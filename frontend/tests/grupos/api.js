@@ -1,4 +1,4 @@
-import { ApiError, criarPessoasApi } from '../../public/js/api.js';
+import { ApiError, criarMoradoresApi } from '../../public/js/api.js';
 import { afirmar, afirmarContem, afirmarIgual, capturar } from '../assertivas.js';
 
 const BASE = 'http://api.teste';
@@ -19,7 +19,7 @@ function resposta(payload, status = 200) {
 }
 
 function apiCom(fetchImpl) {
-  return criarPessoasApi({ baseUrl: BASE, fetchImpl });
+  return criarMoradoresApi({ baseUrl: BASE, fetchImpl });
 }
 
 /**
@@ -48,7 +48,7 @@ export async function testeApi() {
   });
 
   const paginado = await lista.listar({ pagina: 2, porPagina: 5 });
-  afirmarIgual(`${BASE}/pessoas?pagina=2&por_pagina=5`, urlLista, 'listar envia pagina e por_pagina na query string');
+  afirmarIgual(`${BASE}/moradores?pagina=2&por_pagina=5`, urlLista, 'listar envia pagina e por_pagina na query string');
   casos += 1;
   afirmarIgual([{ id: 1, nome: 'Maria' }], paginado.data, 'listar devolve os itens da página em data');
   casos += 1;
@@ -74,9 +74,9 @@ export async function testeApi() {
     return resposta({ data: { id: 7 } }, 201);
   });
 
-  afirmarIgual({ id: 7 }, await criacao.criar({ nome: 'Maria' }), 'criar devolve a pessoa gravada');
+  afirmarIgual({ id: 7 }, await criacao.criar({ nome: 'Maria' }), 'criar devolve o morador gravado');
   casos += 1;
-  afirmarIgual(`${BASE}/pessoas`, pedido.url, 'criar chama POST /pessoas');
+  afirmarIgual(`${BASE}/moradores`, pedido.url, 'criar chama POST /moradores');
   casos += 1;
   afirmarIgual('POST', pedido.opcoes.method, 'com o verbo POST');
   casos += 1;
@@ -93,7 +93,7 @@ export async function testeApi() {
     error: {
       code: 'validation_error',
       message: 'Existem campos inválidos na requisição.',
-      fields: { cpf: 'Já existe uma pessoa cadastrada com este CPF.' },
+      fields: { cpf: 'Já existe um morador cadastrado com este CPF.' },
     },
   }, 422));
 
@@ -104,7 +104,7 @@ export async function testeApi() {
   afirmarIgual(422, invalido.status, 'com o status HTTP');
   casos += 1;
   afirmarIgual(
-    { cpf: 'Já existe uma pessoa cadastrada com este CPF.' },
+    { cpf: 'Já existe um morador cadastrado com este CPF.' },
     invalido.fields,
     'e os erros por campo, prontos para o formulário',
   );

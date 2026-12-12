@@ -1,5 +1,5 @@
 /**
- * Controles de paginação da listagem de pessoas.
+ * Controles de paginação da listagem de moradores.
  * Consulta o DOM sob demanda (sem efeito colateral no import).
  */
 

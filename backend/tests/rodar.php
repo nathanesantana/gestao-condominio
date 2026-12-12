@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * Roda contra o container já no ar (APP_URL) e contra o banco de verdade.
  * Os casos ficam em casos/crud.php e casos/protocolo.php; o apoio (pedido,
- * CPF novo, pessoa descartável) em apoioHttp.php.
+ * CPF novo, morador descartável) em apoioHttp.php.
  */
 
 require __DIR__ . '/assertivas.php';

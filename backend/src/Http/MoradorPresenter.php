@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 namespace App\Http;
 
-use App\Domain\PaginaDePessoas;
-use App\Domain\Pessoa;
+use App\Domain\Morador;
+use App\Domain\PaginaDeMoradores;
 
 /**
  * Converte entidades e resultados paginados no contrato JSON da API.
  * Fica na camada HTTP para que o domínio e o controller não definam
  * manualmente o formato de serialização.
  */
-final class PessoaPresenter
+final class MoradorPresenter
 {
     /**
      * @return array{id: int|null, nome: string, cpf: string, rg: string, nome_genitora: string}
      */
-    public static function toArray(Pessoa $pessoa): array
+    public static function toArray(Morador $morador): array
     {
         return [
-            'id' => $pessoa->id(),
-            'nome' => $pessoa->nome(),
-            'cpf' => $pessoa->cpf()->digitos(),
-            'rg' => $pessoa->rg(),
-            'nome_genitora' => $pessoa->nomeGenitora(),
+            'id' => $morador->id(),
+            'nome' => $morador->nome(),
+            'cpf' => $morador->cpf()->digitos(),
+            'rg' => $morador->rg(),
+            'nome_genitora' => $morador->nomeGenitora(),
         ];
     }
 
@@ -41,11 +41,11 @@ final class PessoaPresenter
      *   }
      * }
      */
-    public static function paginated(PaginaDePessoas $resultado): array
+    public static function paginated(PaginaDeMoradores $resultado): array
     {
         return [
             'data' => array_values(array_map(
-                static fn (Pessoa $pessoa): array => self::toArray($pessoa),
+                static fn (Morador $morador): array => self::toArray($morador),
                 $resultado->itens(),
             )),
             'meta' => [
@@ -59,3 +59,4 @@ final class PessoaPresenter
         ];
     }
 }
+

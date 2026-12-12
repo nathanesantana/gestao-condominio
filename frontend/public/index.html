@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cadastro de Pessoas</title>
-  <meta name="description" content="CRUD didático com frontend e backend separados, sem frameworks.">
+  <title>Gestão de Condomínio — Moradores</title>
+  <meta name="description" content="Sistema de Gestão de Condomínio — cadastro de moradores com frontend e backend separados.">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
   <header class="topo">
     <div class="topo-interno">
-      <h1>Cadastro de Pessoas</h1>
-      <p>CRUD de exemplo com frontend e backend separados.</p>
+      <h1>Sistema de Gestão de Condomínio</h1>
+      <p>Cadastro de moradores</p>
     </div>
   </header>
 
   <main class="conteudo">
     <section class="cartao" aria-labelledby="titulo-formulario">
-      <h2 id="titulo-formulario">Nova pessoa</h2>
+      <h2 id="titulo-formulario">Novo morador</h2>
 
-      <form id="form-pessoa" class="formulario" novalidate>
-        <input type="hidden" id="pessoa-id" name="id">
+      <form id="form-morador" class="formulario" novalidate>
+        <input type="hidden" id="morador-id" name="id">
 
         <div class="grade">
           <div class="campo">
@@ -92,7 +92,7 @@
 
     <section class="cartao" aria-labelledby="titulo-listagem">
       <div class="cabecalho-cartao">
-        <h2 id="titulo-listagem">Pessoas cadastradas</h2>
+        <h2 id="titulo-listagem">Moradores cadastrados</h2>
         <p id="contador" class="contador"></p>
       </div>
 
@@ -114,10 +114,10 @@
       </div>
 
       <p id="estado-vazio" class="estado-vazio" hidden>
-        Nenhuma pessoa cadastrada ainda. Use o formulário acima para começar.
+        Nenhum morador cadastrado ainda. Use o formulário acima para começar.
       </p>
 
-      <nav id="paginacao" class="paginacao" aria-label="Paginação de pessoas" hidden>
+      <nav id="paginacao" class="paginacao" aria-label="Paginação de moradores" hidden>
         <div class="paginacao-resumo">
           <p id="resumo-paginacao" class="paginacao-texto"></p>
           <label class="paginacao-tamanho" for="por-pagina">

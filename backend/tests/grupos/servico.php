@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-use App\Domain\PessoaValidator;
+use App\Domain\MoradorValidator;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
-use App\Repository\PessoaRepository;
-use App\Service\PessoaService;
+use App\Repository\MoradorRepository;
+use App\Service\MoradorService;
 
 /**
  * O serviço testado com o dublê de repositório: regra de negócio sem banco.
- * @return array{0: PessoaRepository, 1: PessoaService}
+ * @return array{0: MoradorRepository, 1: MoradorService}
  */
 function servicoDeTeste(): array
 {
-    $repositorio = new PessoaRepositoryEmMemoria();
+    $repositorio = new MoradorRepositoryEmMemoria();
 
-    return [$repositorio, new PessoaService($repositorio, new PessoaValidator())];
+    return [$repositorio, new MoradorService($repositorio, new MoradorValidator())];
 }
 
 function testeServico(): int
@@ -31,18 +31,18 @@ function testeServico(): int
     afirmarIgual(
         [1, 'Maria da Silva', '11144477735'],
         [$maria->id(), $maria->nome(), $maria->cpf()->digitos()],
-        'criar grava e devolve a pessoa com id e CPF normalizados',
+        'criar grava e devolve o morador com id e CPF normalizados',
     );
     $casos++;
-    afirmarIgual(1, $servico->listarPaginado()->total(), 'e a pessoa passa a aparecer na lista');
+    afirmarIgual(1, $servico->listarPaginado()->total(), 'e o morador passa a aparecer na lista');
     $casos++;
 
-    $duplicada = capturar(static fn () => $servico->criar(dadosValidos(['nome' => 'Outra Pessoa'])));
-    afirmar('CPF repetido vira ValidationException', $duplicada instanceof ValidationException);
+    $duplicado = capturar(static fn () => $servico->criar(dadosValidos(['nome' => 'Outro Morador'])));
+    afirmar('CPF repetido vira ValidationException', $duplicado instanceof ValidationException);
     $casos++;
     afirmarIgual(
-        ['cpf' => 'Já existe uma pessoa cadastrada com este CPF.'],
-        $duplicada instanceof ValidationException ? $duplicada->fields() : [],
+        ['cpf' => 'Já existe um morador cadastrado com este CPF.'],
+        $duplicado instanceof ValidationException ? $duplicado->fields() : [],
         'com a mensagem no campo cpf',
     );
     $casos++;
@@ -71,19 +71,19 @@ function testeServico(): int
     );
     $casos++;
 
-    $invalida = capturar(static fn () => $servico->criar(
+    $invalido = capturar(static fn () => $servico->criar(
         ['nome' => '', 'cpf' => '', 'rg' => '', 'nome_genitora' => ''],
     ));
-    afirmar('dados inválidos viram ValidationException', $invalida instanceof ValidationException);
+    afirmar('dados inválidos viram ValidationException', $invalido instanceof ValidationException);
     $casos++;
     afirmarIgual(
         ['nome', 'cpf', 'rg', 'nome_genitora'],
-        $invalida instanceof ValidationException ? array_keys($invalida->fields()) : [],
+        $invalido instanceof ValidationException ? array_keys($invalido->fields()) : [],
         'com um erro por campo',
     );
     $casos++;
 
-    afirmarIgual('Maria da Silva', $servico->buscar(1)->nome(), 'buscar devolve a pessoa pelo id');
+    afirmarIgual('Maria da Silva', $servico->buscar(1)->nome(), 'buscar devolve o morador pelo id');
     $casos++;
     $ausente = capturar(static fn () => $servico->buscar(99));
     afirmar('buscar id ausente vira NotFoundException', $ausente instanceof NotFoundException);
@@ -96,8 +96,8 @@ function testeServico(): int
     );
     $casos++;
 
-    $alterada = $servico->atualizar(1, dadosValidos(['nome' => 'Maria Santos']));
-    afirmarIgual('Maria Santos', $alterada->nome(), 'atualizar devolve a pessoa com o nome novo');
+    $alterado = $servico->atualizar(1, dadosValidos(['nome' => 'Maria Santos']));
+    afirmarIgual('Maria Santos', $alterado->nome(), 'atualizar devolve o morador com o nome novo');
     $casos++;
     afirmarIgual(
         'Maria Santos',
@@ -112,14 +112,14 @@ function testeServico(): int
         dadosValidos(['nome' => 'Ana Clara', 'cpf' => '111.444.777-35']),
     ));
     afirmar(
-        'atualizar com o CPF de outra pessoa é recusado no campo cpf',
+        'atualizar com o CPF de outro morador é recusado no campo cpf',
         $roubo instanceof ValidationException && isset($roubo->fields()['cpf']),
     );
     $casos++;
     afirmarIgual(
         '52998224725',
         $repositorio->buscar((int) $ana->id())?->cpf()->digitos() ?? '',
-        'e o CPF da pessoa continua o original',
+        'e o CPF do morador continua o original',
     );
     $casos++;
 
@@ -127,7 +127,7 @@ function testeServico(): int
     afirmar('remover id ausente vira NotFoundException', $removerAusente instanceof NotFoundException);
     $casos++;
     $servico->remover(1);
-    afirmarIgual(1, $servico->listarPaginado()->total(), 'remover tira a pessoa da coleção');
+    afirmarIgual(1, $servico->listarPaginado()->total(), 'remover tira o morador da coleção');
     $casos++;
 
     // Paginação: coleção vazia, fatiamento, limites e ajuste de página além do total.
@@ -152,7 +152,7 @@ function testeServico(): int
     $primeira = $servicoPaginado->listarPaginado(1, 2);
     afirmarIgual(
         ['Ana Beatriz', 'Bruno Costa'],
-        array_map(static fn ($pessoa): string => $pessoa->nome(), $primeira->itens()),
+        array_map(static fn ($morador): string => $morador->nome(), $primeira->itens()),
         'página 1 com 2 itens devolve os dois primeiros em ordem alfabética',
     );
     $casos++;
@@ -166,7 +166,7 @@ function testeServico(): int
     $meio = $servicoPaginado->listarPaginado(2, 2);
     afirmarIgual(
         ['Carlos Souza', 'Daniela Lima'],
-        array_map(static fn ($pessoa): string => $pessoa->nome(), $meio->itens()),
+        array_map(static fn ($morador): string => $morador->nome(), $meio->itens()),
         'página 2 devolve os itens do meio',
     );
     $casos++;
@@ -181,14 +181,14 @@ function testeServico(): int
     $casos++;
     afirmarIgual(
         ['Eduardo Silva'],
-        array_map(static fn ($pessoa): string => $pessoa->nome(), $alem->itens()),
+        array_map(static fn ($morador): string => $morador->nome(), $alem->itens()),
         'e devolve os itens da última página',
     );
     $casos++;
 
     $limitado = $servicoPaginado->listarPaginado(0, 500);
     afirmarIgual(
-        [1, PessoaService::LIMITE_MAXIMO_POR_PAGINA],
+        [1, MoradorService::LIMITE_MAXIMO_POR_PAGINA],
         [$limitado->pagina(), $limitado->porPagina()],
         'normaliza página menor que 1 e limita por_pagina ao máximo permitido',
     );

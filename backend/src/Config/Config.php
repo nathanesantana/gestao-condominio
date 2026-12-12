@@ -19,7 +19,7 @@ final class Config
 
     public static function dbPath(): string
     {
-        return self::env('DB_PATH', dirname(__DIR__, 2) . '/var/pessoas.sqlite');
+        return self::env('DB_PATH', dirname(__DIR__, 2) . '/var/condominio.sqlite');
     }
 
     public static function dbHost(): string
@@ -36,12 +36,12 @@ final class Config
 
     public static function dbName(): string
     {
-        return self::env('DB_NAME', 'crud_pessoas');
+        return self::env('DB_NAME', 'gestao_condominio');
     }
 
     public static function dbUser(): string
     {
-        return self::env('DB_USER', 'crud_user');
+        return self::env('DB_USER', 'condominio_user');
     }
 
     public static function dbPassword(): string

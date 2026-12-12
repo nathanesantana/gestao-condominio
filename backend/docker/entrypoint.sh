@@ -4,7 +4,7 @@ set -eu
 DB_DRIVER="${DB_DRIVER:-sqlite}"
 
 if [ "$DB_DRIVER" = "sqlite" ]; then
-    DB_PATH="${DB_PATH:-/var/lib/crud-pessoas/pessoas.sqlite}"
+    DB_PATH="${DB_PATH:-/var/lib/gestao-condominio/condominio.sqlite}"
     DB_DIR="$(dirname "$DB_PATH")"
 
     mkdir -p "$DB_DIR"

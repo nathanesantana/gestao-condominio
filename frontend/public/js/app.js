@@ -1,6 +1,6 @@
-import { ApiError, pessoasApi } from './api.js';
+import { ApiError, moradoresApi } from './api.js';
 import { PADRAO_POR_PAGINA, criarSincronizadorUrl } from './paginacaoUrl.js';
-import { validarPessoa } from './validador.js';
+import { validarMorador } from './validador.js';
 import * as ui from './ui.js';
 
 const urlPaginacao = criarSincronizadorUrl();
@@ -26,20 +26,20 @@ function tratarErro(erro, mensagemPadrao) {
   ui.exibirMensagem(mensagemPadrao, 'erro');
 }
 
-async function carregarPessoas() {
+async function carregarMoradores() {
   ui.exibirCarregando();
   ui.ocultarPaginacao();
 
   try {
-    const { data, meta } = await pessoasApi.listar({ pagina: paginaAtual, porPagina });
+    const { data, meta } = await moradoresApi.listar({ pagina: paginaAtual, porPagina });
     paginaAtual = meta.pagina;
     porPagina = meta.por_pagina;
     urlPaginacao.escrever({ pagina: paginaAtual, porPagina });
 
-    ui.renderizarTabela(data, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa }, meta.total);
+    ui.renderizarTabela(data, { aoEditar: iniciarEdicao, aoRemover: excluirMorador }, meta.total);
     ui.renderizarPaginacao(meta, data.length);
   } catch (erro) {
-    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPessoa }, 0);
+    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirMorador }, 0);
     ui.ocultarPaginacao();
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
   }
@@ -51,7 +51,7 @@ function mudarPagina(novaPagina) {
   }
 
   paginaAtual = novaPagina;
-  carregarPessoas();
+  carregarMoradores();
 }
 
 function mudarPorPagina(novoLimite) {
@@ -61,14 +61,14 @@ function mudarPorPagina(novoLimite) {
 
   porPagina = novoLimite;
   paginaAtual = 1;
-  carregarPessoas();
+  carregarMoradores();
 }
 
 async function iniciarEdicao(id) {
   try {
-    const pessoa = await pessoasApi.buscar(id);
-    ui.iniciarEdicao(pessoa);
-    ui.exibirMensagem(`Editando o cadastro de ${pessoa.nome}.`, 'info');
+    const morador = await moradoresApi.buscar(id);
+    ui.iniciarEdicao(morador);
+    ui.exibirMensagem(`Editando o cadastro de ${morador.nome}.`, 'info');
   } catch (erro) {
     tratarErro(erro, 'Não foi possível carregar o cadastro.');
   }
@@ -82,7 +82,7 @@ async function salvar(evento) {
   }
 
   const dados = ui.obterDadosFormulario();
-  const erros = validarPessoa(dados);
+  const erros = validarMorador(dados);
 
   if (Object.keys(erros).length > 0) {
     ui.mostrarErros(erros);
@@ -98,15 +98,15 @@ async function salvar(evento) {
 
   try {
     if (id === null) {
-      await pessoasApi.criar(dados);
-      ui.exibirMensagem('Pessoa cadastrada com sucesso.', 'sucesso');
+      await moradoresApi.criar(dados);
+      ui.exibirMensagem('Morador cadastrado com sucesso.', 'sucesso');
     } else {
-      await pessoasApi.atualizar(id, dados);
+      await moradoresApi.atualizar(id, dados);
       ui.exibirMensagem('Cadastro atualizado com sucesso.', 'sucesso');
     }
 
     ui.limparFormulario();
-    await carregarPessoas();
+    await carregarMoradores();
   } catch (erro) {
     tratarErro(erro, 'Não foi possível salvar o cadastro.');
   } finally {
@@ -115,22 +115,22 @@ async function salvar(evento) {
   }
 }
 
-async function excluirPessoa(pessoa) {
-  const confirmado = window.confirm(`Excluir o cadastro de "${pessoa.nome}"?`);
+async function excluirMorador(morador) {
+  const confirmado = window.confirm(`Excluir o cadastro de "${morador.nome}"?`);
 
   if (!confirmado) {
     return;
   }
 
   try {
-    await pessoasApi.remover(pessoa.id);
+    await moradoresApi.remover(morador.id);
 
-    if (ui.obterIdEmEdicao() === pessoa.id) {
+    if (ui.obterIdEmEdicao() === morador.id) {
       ui.limparFormulario();
     }
 
     ui.exibirMensagem('Cadastro excluído com sucesso.', 'sucesso');
-    await carregarPessoas();
+    await carregarMoradores();
   } catch (erro) {
     tratarErro(erro, 'Não foi possível excluir o cadastro.');
   }
@@ -151,7 +151,7 @@ function iniciar() {
     aoMudarPorPagina: mudarPorPagina,
   });
 
-  carregarPessoas();
+  carregarMoradores();
 }
 
 iniciar();

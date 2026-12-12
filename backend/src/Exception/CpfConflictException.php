@@ -14,7 +14,7 @@ use Throwable;
  */
 final class CpfConflictException extends RuntimeException
 {
-    public const MENSAGEM_PADRAO = 'Já existe uma pessoa cadastrada com este CPF.';
+    public const MENSAGEM_PADRAO = 'Já existe um morador cadastrado com este CPF.';
 
     public function __construct(string $message = self::MENSAGEM_PADRAO, ?Throwable $previous = null)
     {

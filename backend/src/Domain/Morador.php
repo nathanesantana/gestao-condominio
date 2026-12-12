@@ -7,7 +7,7 @@ namespace App\Domain;
 /**
  * Entidade de domínio: não conhece HTTP nem banco de dados.
  */
-final class Pessoa
+final class Morador
 {
     public function __construct(
         private readonly ?int $id,
@@ -52,3 +52,4 @@ final class Pessoa
         return new self($id, $this->nome, $this->cpf, $this->rg, $this->nomeGenitora);
     }
 }
+

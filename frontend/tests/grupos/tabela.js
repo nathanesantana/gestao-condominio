@@ -85,15 +85,15 @@ export function testeTabela() {
     casos += 1;
     afirmar('estado vazio aparece quando não há cadastros', estadoVazio.hidden === false);
     casos += 1;
-    afirmarIgual('0 pessoas cadastradas.', contador.textContent, 'contador no plural para zero pessoas');
+    afirmarIgual('0 moradores cadastrados.', contador.textContent, 'contador no plural para zero moradores');
     casos += 1;
   });
 
   comDomFalso(({ corpoTabela, estadoVazio, contador }) => {
     let idEditado = null;
-    let pessoaRemovida = null;
+    let moradorRemovido = null;
 
-    const pessoa = {
+    const morador = {
       id: 7,
       nome: 'Maria da Silva',
       cpf: '52998224725',
@@ -101,14 +101,14 @@ export function testeTabela() {
       nome_genitora: 'Ana da Silva',
     };
 
-    renderizarTabela([pessoa], {
+    renderizarTabela([morador], {
       aoEditar: (id) => { idEditado = id; },
-      aoRemover: (alvo) => { pessoaRemovida = alvo; },
+      aoRemover: (alvo) => { moradorRemovido = alvo; },
     });
 
     afirmar('estado vazio fica oculto quando há cadastros', estadoVazio.hidden === true);
     casos += 1;
-    afirmarIgual('1 pessoa cadastrada.', contador.textContent, 'contador no singular para 1 pessoa');
+    afirmarIgual('1 morador cadastrado.', contador.textContent, 'contador no singular para 1 morador');
     casos += 1;
 
     const linha = corpoTabela.children[0];
@@ -136,13 +136,13 @@ export function testeTabela() {
     botaoEditar.listeners.click();
     botaoRemover.listeners.click();
 
-    afirmarIgual(7, idEditado, 'botão Editar dispara aoEditar com o id da pessoa');
+    afirmarIgual(7, idEditado, 'botão Editar dispara aoEditar com o id do morador');
     casos += 1;
-    afirmarIgual(pessoa, pessoaRemovida, 'botão Excluir dispara aoRemover com a pessoa');
+    afirmarIgual(morador, moradorRemovido, 'botão Excluir dispara aoRemover com o morador');
     casos += 1;
 
-    renderizarTabela([pessoa], { aoEditar: () => {}, aoRemover: () => {} }, 25);
-    afirmarIgual('25 pessoas cadastradas.', contador.textContent, 'contador exibe o total geral quando paginado');
+    renderizarTabela([morador], { aoEditar: () => {}, aoRemover: () => {} }, 25);
+    afirmarIgual('25 moradores cadastrados.', contador.textContent, 'contador exibe o total geral quando paginado');
     casos += 1;
   });
 

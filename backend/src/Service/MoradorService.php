@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Domain\Cpf;
-use App\Domain\PaginaDePessoas;
-use App\Domain\Pessoa;
-use App\Domain\PessoaValidatorInterface;
+use App\Domain\Morador;
+use App\Domain\MoradorValidatorInterface;
+use App\Domain\PaginaDeMoradores;
 use App\Exception\CpfConflictException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
-use App\Repository\PessoaRepository;
+use App\Repository\MoradorRepository;
 
 /**
- * Regras de negócio do cadastro de pessoas.
+ * Regras de negócio do cadastro de moradores.
  * Não conhece HTTP (não lê $_POST, não monta JSON).
  */
-final class PessoaService
+final class MoradorService
 {
     /** Mesma frase no 422 (pré-checagem) e no 409 (UNIQUE do banco). */
     public const MENSAGEM_CPF_DUPLICADO = CpfConflictException::MENSAGEM_PADRAO;
@@ -27,12 +27,12 @@ final class PessoaService
     public const LIMITE_MAXIMO_POR_PAGINA = 100;
 
     public function __construct(
-        private readonly PessoaRepository $repository,
-        private readonly PessoaValidatorInterface $validator,
+        private readonly MoradorRepository $repository,
+        private readonly MoradorValidatorInterface $validator,
     ) {
     }
 
-    public function listarPaginado(int $pagina = 1, int $porPagina = self::PADRAO_POR_PAGINA): PaginaDePessoas
+    public function listarPaginado(int $pagina = 1, int $porPagina = self::PADRAO_POR_PAGINA): PaginaDeMoradores
     {
         $porPaginaNormalizado = max(1, min(self::LIMITE_MAXIMO_POR_PAGINA, $porPagina));
         $paginaNormalizada = max(1, $pagina);
@@ -46,7 +46,7 @@ final class PessoaService
             ? []
             : $this->repository->paginar($porPaginaNormalizado, $deslocamento);
 
-        return new PaginaDePessoas(
+        return new PaginaDeMoradores(
             $itens,
             $total,
             $paginaEfetiva,
@@ -55,21 +55,21 @@ final class PessoaService
         );
     }
 
-    public function buscar(int $id): Pessoa
+    public function buscar(int $id): Morador
     {
-        $pessoa = $this->repository->buscar($id);
+        $morador = $this->repository->buscar($id);
 
-        if ($pessoa === null) {
-            throw new NotFoundException('Pessoa não encontrada.');
+        if ($morador === null) {
+            throw new NotFoundException('Morador não encontrado.');
         }
 
-        return $pessoa;
+        return $morador;
     }
 
     /**
      * @param array<string, mixed> $dados
      */
-    public function criar(array $dados): Pessoa
+    public function criar(array $dados): Morador
     {
         $validados = $this->validar($dados, null);
 
@@ -79,25 +79,25 @@ final class PessoaService
     /**
      * @param array<string, mixed> $dados
      */
-    public function atualizar(int $id, array $dados): Pessoa
+    public function atualizar(int $id, array $dados): Morador
     {
         // 404 antes de validar: recurso inexistente é o erro mais específico.
         $this->buscar($id);
 
-        $pessoa = $this->montar($id, $this->validar($dados, $id));
+        $morador = $this->montar($id, $this->validar($dados, $id));
 
         // O retorno bool cobre a corrida entre a leitura acima e a escrita.
-        if (!$this->repository->atualizar($pessoa)) {
-            throw new NotFoundException('Pessoa não encontrada.');
+        if (!$this->repository->atualizar($morador)) {
+            throw new NotFoundException('Morador não encontrado.');
         }
 
-        return $pessoa;
+        return $morador;
     }
 
     public function remover(int $id): void
     {
         if (!$this->repository->remover($id)) {
-            throw new NotFoundException('Pessoa não encontrada.');
+            throw new NotFoundException('Morador não encontrado.');
         }
     }
 
@@ -112,7 +112,7 @@ final class PessoaService
         // O CPF só pode ser comparado quando o próprio campo passou na validação
         // (assim o valor normalizado existe). Erros nos outros campos não impedem
         // a checagem: o usuário vê os dois problemas na mesma resposta.
-        if (!isset($resultado->erros()['cpf']) && $this->cpfPertenceAOutraPessoa($resultado->dados()['cpf'], $idIgnorado)) {
+        if (!isset($resultado->erros()['cpf']) && $this->cpfPertenceAOutroMorador($resultado->dados()['cpf'], $idIgnorado)) {
             $resultado = $resultado->comErro('cpf', self::MENSAGEM_CPF_DUPLICADO);
         }
 
@@ -123,19 +123,19 @@ final class PessoaService
         return $resultado->dados();
     }
 
-    private function cpfPertenceAOutraPessoa(string $cpf, ?int $idIgnorado): bool
+    private function cpfPertenceAOutroMorador(string $cpf, ?int $idIgnorado): bool
     {
-        $encontrada = $this->repository->buscarPorCpf($cpf);
+        $encontrado = $this->repository->buscarPorCpf($cpf);
 
-        return $encontrada !== null && $encontrada->id() !== $idIgnorado;
+        return $encontrado !== null && $encontrado->id() !== $idIgnorado;
     }
 
     /**
      * @param array<string, string> $dados
      */
-    private function montar(?int $id, array $dados): Pessoa
+    private function montar(?int $id, array $dados): Morador
     {
-        return new Pessoa(
+        return new Morador(
             $id,
             $dados['nome'],
             new Cpf($dados['cpf']),
@@ -144,3 +144,4 @@ final class PessoaService
         );
     }
 }
+

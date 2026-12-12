@@ -32,8 +32,8 @@ final class DatabaseDriverFactory
             static fn (array $params): DatabaseDriver => new MysqlDriver(
                 (string) ($params['host'] ?? 'mysql'),
                 (int) ($params['port'] ?? 3306),
-                (string) ($params['database'] ?? 'crud_pessoas'),
-                (string) ($params['user'] ?? 'crud_user'),
+                (string) ($params['database'] ?? 'gestao_condominio'),
+                (string) ($params['user'] ?? 'condominio_user'),
                 (string) ($params['password'] ?? ''),
             ),
         );

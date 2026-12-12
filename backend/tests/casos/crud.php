@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Casos de CRUD pela API: cada teste cria a própria pessoa com CPF inédito e
+ * Casos de CRUD pela API: cada teste cria o próprio morador com CPF inédito e
  * apaga no fim, para que a ordem não importe e o banco possa ter dados.
  */
 
@@ -19,7 +19,7 @@ function testeHealth(): int
 
 function testeLista(): int
 {
-    $resposta = api('GET', '/pessoas');
+    $resposta = api('GET', '/moradores');
     $dados = corpo($resposta);
     $meta = $dados['meta'] ?? [];
 
@@ -36,15 +36,15 @@ function testeLista(): int
 function testePaginacao(): int
 {
     $ids = [
-        cadastrar(pessoa(['nome' => 'AA Paginacao Um'])),
-        cadastrar(pessoa(['nome' => 'AA Paginacao Dois'])),
-        cadastrar(pessoa(['nome' => 'AA Paginacao Tres'])),
+        cadastrar(morador(['nome' => 'AA Paginacao Um'])),
+        cadastrar(morador(['nome' => 'AA Paginacao Dois'])),
+        cadastrar(morador(['nome' => 'AA Paginacao Tres'])),
     ];
 
     try {
-        $pagina1 = corpo(api('GET', '/pessoas?pagina=1&por_pagina=2'));
-        $pagina2 = corpo(api('GET', '/pessoas?pagina=2&por_pagina=2'));
-        $alem = corpo(api('GET', '/pessoas?pagina=999&por_pagina=2'));
+        $pagina1 = corpo(api('GET', '/moradores?pagina=1&por_pagina=2'));
+        $pagina2 = corpo(api('GET', '/moradores?pagina=2&por_pagina=2'));
+        $alem = corpo(api('GET', '/moradores?pagina=999&por_pagina=2'));
 
         afirmarIgual(2, count($pagina1['data'] ?? []), 'página 1 respeita por_pagina=2');
         afirmarIgual(1, $pagina1['meta']['pagina'] ?? 0, 'meta.pagina confirma página 1');
@@ -68,32 +68,32 @@ function testePaginacao(): int
 
 function testeCriar(): int
 {
-    $dados = pessoa();
-    $resposta = api('POST', '/pessoas', $dados);
-    $criada = corpo($resposta)['data'] ?? [];
+    $dados = morador();
+    $resposta = api('POST', '/moradores', $dados);
+    $criado = corpo($resposta)['data'] ?? [];
 
     afirmarIgual(201, $resposta['status'], 'criar responde 201');
     afirmarIgual(
-        '/pessoas/' . ($criada['id'] ?? ''),
+        '/moradores/' . ($criado['id'] ?? ''),
         $resposta['cabecalhos']['location'] ?? '',
         'com Location do recurso',
     );
-    afirmar('devolve o id inteiro', is_int($criada['id'] ?? null));
+    afirmar('devolve o id inteiro', is_int($criado['id'] ?? null));
     afirmarIgual(
         preg_replace('/\D+/', '', (string) $dados['cpf']),
-        $criada['cpf'] ?? '',
+        $criado['cpf'] ?? '',
         'e o CPF só com dígitos',
     );
-    afirmarIgual($dados['nome'], $criada['nome'] ?? '', 'com o nome gravado');
+    afirmarIgual($dados['nome'], $criado['nome'] ?? '', 'com o nome gravado');
 
-    apagar((int) ($criada['id'] ?? 0));
+    apagar((int) ($criado['id'] ?? 0));
 
     return 5;
 }
 
 function testeCriarInvalido(): int
 {
-    $resposta = api('POST', '/pessoas', ['nome' => '', 'cpf' => '123', 'rg' => '', 'nome_genitora' => '']);
+    $resposta = api('POST', '/moradores', ['nome' => '', 'cpf' => '123', 'rg' => '', 'nome_genitora' => '']);
     $erro = corpo($resposta)['error'] ?? [];
 
     afirmarIgual(422, $resposta['status'], 'dados inválidos respondem 422');
@@ -109,23 +109,23 @@ function testeCriarInvalido(): int
 
 function testeCpfRepetido(): int
 {
-    $dados = pessoa();
+    $dados = morador();
     $id = cadastrar($dados);
 
-    $repetido = api('POST', '/pessoas', pessoa(['cpf' => $dados['cpf']]));
+    $repetido = api('POST', '/moradores', morador(['cpf' => $dados['cpf']]));
     $campos = corpo($repetido)['error']['fields'] ?? [];
 
     afirmarIgual(422, $repetido['status'], 'CPF repetido responde 422');
     afirmarIgual(
-        'Já existe uma pessoa cadastrada com este CPF.',
+        'Já existe um morador cadastrado com este CPF.',
         $campos['cpf'] ?? '',
         'com a mensagem no campo cpf',
     );
 
-    $lista = corpo(api('GET', '/pessoas?por_pagina=100'))['data'] ?? [];
+    $lista = corpo(api('GET', '/moradores?por_pagina=100'))['data'] ?? [];
     $cpf = preg_replace('/\D+/', '', (string) $dados['cpf']);
     $mesmoCpf = array_filter($lista, static fn (array $item): bool => ($item['cpf'] ?? '') === $cpf);
-    afirmarIgual(1, count($mesmoCpf), 'e só existe uma pessoa com esse CPF');
+    afirmarIgual(1, count($mesmoCpf), 'e só existe um morador com esse CPF');
 
     apagar($id);
 
@@ -134,14 +134,14 @@ function testeCpfRepetido(): int
 
 function testeBuscar(): int
 {
-    $dados = pessoa();
+    $dados = morador();
     $id = cadastrar($dados);
 
-    $encontrada = api('GET', '/pessoas/' . $id);
-    $ausente = api('GET', '/pessoas/999999');
+    $encontrado = api('GET', '/moradores/' . $id);
+    $ausente = api('GET', '/moradores/999999');
 
-    afirmarIgual(200, $encontrada['status'], 'buscar responde 200');
-    afirmarIgual($dados['nome'], corpo($encontrada)['data']['nome'] ?? '', 'com a pessoa certa');
+    afirmarIgual(200, $encontrado['status'], 'buscar responde 200');
+    afirmarIgual($dados['nome'], corpo($encontrado)['data']['nome'] ?? '', 'com o morador certo');
     afirmarIgual(404, $ausente['status'], 'id ausente responde 404');
     afirmarIgual('not_found', corpo($ausente)['error']['code'] ?? '', 'com code not_found');
 
@@ -152,20 +152,20 @@ function testeBuscar(): int
 
 function testeAtualizar(): int
 {
-    $dados = pessoa();
+    $dados = morador();
     $id = cadastrar($dados);
 
-    $alterada = api('PUT', '/pessoas/' . $id, pessoa(['nome' => 'Maria Santos', 'cpf' => $dados['cpf']]));
-    $repetida = api('PUT', '/pessoas/999999', pessoa());
+    $alterado = api('PUT', '/moradores/' . $id, morador(['nome' => 'Maria Santos', 'cpf' => $dados['cpf']]));
+    $repetido = api('PUT', '/moradores/999999', morador());
 
-    afirmarIgual(200, $alterada['status'], 'atualizar responde 200');
-    afirmarIgual('Maria Santos', corpo($alterada)['data']['nome'] ?? '', 'devolve o estado novo');
+    afirmarIgual(200, $alterado['status'], 'atualizar responde 200');
+    afirmarIgual('Maria Santos', corpo($alterado)['data']['nome'] ?? '', 'devolve o estado novo');
     afirmarIgual(
         'Maria Santos',
-        corpo(api('GET', '/pessoas/' . $id))['data']['nome'] ?? '',
+        corpo(api('GET', '/moradores/' . $id))['data']['nome'] ?? '',
         'e a alteração fica gravada',
     );
-    afirmarIgual(404, $repetida['status'], 'atualizar id ausente responde 404');
+    afirmarIgual(404, $repetido['status'], 'atualizar id ausente responde 404');
 
     apagar($id);
 
@@ -174,14 +174,14 @@ function testeAtualizar(): int
 
 function testeRemover(): int
 {
-    $id = cadastrar(pessoa());
+    $id = cadastrar(morador());
 
-    $removida = api('DELETE', '/pessoas/' . $id);
-    $depois = api('GET', '/pessoas/' . $id);
+    $removido = api('DELETE', '/moradores/' . $id);
+    $depois = api('GET', '/moradores/' . $id);
 
-    afirmarIgual(204, $removida['status'], 'remover responde 204');
-    afirmarIgual('', $removida['corpo'], 'sem corpo');
-    afirmarIgual(404, $depois['status'], 'e a pessoa some');
+    afirmarIgual(204, $removido['status'], 'remover responde 204');
+    afirmarIgual('', $removido['corpo'], 'sem corpo');
+    afirmarIgual(404, $depois['status'], 'e o morador some');
 
     return 3;
 }

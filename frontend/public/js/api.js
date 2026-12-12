@@ -26,7 +26,7 @@ async function lerJson(response) {
  * `baseUrl` e `fetchImpl` entram por parâmetro para permitir testes
  * sem rede e sem depender de globais (inversão de dependência).
  */
-export function criarPessoasApi({
+export function criarMoradoresApi({
   baseUrl = API_BASE_URL,
   fetchImpl = (entrada, opcoes) => globalThis.fetch(entrada, opcoes),
 } = {}) {
@@ -87,7 +87,7 @@ export function criarPessoasApi({
         pagina: String(pagina),
         por_pagina: String(porPagina),
       });
-      const payload = await request(`/pessoas?${parametros.toString()}`);
+      const payload = await request(`/moradores?${parametros.toString()}`);
 
       if (!Array.isArray(payload.data) || !payload.meta || typeof payload.meta !== 'object') {
         throw new ApiError('Resposta inesperada do servidor: formato de paginação inválido.', 200);
@@ -99,16 +99,16 @@ export function criarPessoasApi({
       };
     },
 
-    buscar: async (id) => (await request(`/pessoas/${id}`)).data,
+    buscar: async (id) => (await request(`/moradores/${id}`)).data,
 
-    criar: async (dados) => (await request('/pessoas', { method: 'POST', body: dados })).data,
+    criar: async (dados) => (await request('/moradores', { method: 'POST', body: dados })).data,
 
-    atualizar: async (id, dados) => (await request(`/pessoas/${id}`, { method: 'PUT', body: dados })).data,
+    atualizar: async (id, dados) => (await request(`/moradores/${id}`, { method: 'PUT', body: dados })).data,
 
-    remover: async (id) => request(`/pessoas/${id}`, { method: 'DELETE' }),
+    remover: async (id) => request(`/moradores/${id}`, { method: 'DELETE' }),
   };
 }
 
 /** Instância usada pela aplicação, com a configuração padrão. */
-export const pessoasApi = criarPessoasApi();
+export const moradoresApi = criarMoradoresApi();
 

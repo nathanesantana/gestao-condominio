@@ -2,10 +2,10 @@
  * Fachada da apresentação: ponto de import único usado por app.js,
  * delegando cada responsabilidade ao seu próprio módulo.
  *
- * - ui/formulario.js → campos, erros de validação e eventos de pessoa
+ * - ui/formulario.js → campos, erros de validação e eventos de morador
  * - ui/tabela.js     → listagem, estado de carregamento e ações
  * - ui/paginacao.js  → controles de página e tamanho de página
- * - ui/mensagens.js  → mensagens de feedback da tela de pessoas
+ * - ui/mensagens.js  → mensagens de feedback da tela de moradores
  */
 export * from './ui/formulario.js';
 export * from './ui/tabela.js';

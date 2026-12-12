@@ -4,99 +4,99 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/src/autoload.php';
 
-use App\Domain\Pessoa;
+use App\Domain\Morador;
 use App\Exception\CpfConflictException;
-use App\Repository\PessoaRepository;
+use App\Repository\MoradorRepository;
 
 /**
- * A segunda implementação de PessoaRepository: a mesma coleção, sem SQL.
+ * A segunda implementação de MoradorRepository: a mesma coleção, sem SQL.
  *
  * Vive junto dos testes porque é um dublê, e existe para provar que as promessas
  * da interface não dependem do banco (LSP): paginar() ordena por nome sem
  * diferenciar maiúsculas (id como desempate) e CPF repetido lança CpfConflictException.
  */
-final class PessoaRepositoryEmMemoria implements PessoaRepository
+final class MoradorRepositoryEmMemoria implements MoradorRepository
 {
-    /** @var array<int, Pessoa> */
-    private array $pessoas = [];
+    /** @var array<int, Morador> */
+    private array $moradores = [];
 
     private int $proximoId = 1;
 
     public function paginar(int $limite, int $deslocamento): array
     {
-        return array_slice($this->ordenadas(), $deslocamento, $limite);
+        return array_slice($this->ordenados(), $deslocamento, $limite);
     }
 
     public function contar(): int
     {
-        return count($this->pessoas);
+        return count($this->moradores);
     }
 
-    public function buscar(int $id): ?Pessoa
+    public function buscar(int $id): ?Morador
     {
-        return $this->pessoas[$id] ?? null;
+        return $this->moradores[$id] ?? null;
     }
 
-    public function buscarPorCpf(string $cpf): ?Pessoa
+    public function buscarPorCpf(string $cpf): ?Morador
     {
-        foreach ($this->pessoas as $pessoa) {
-            if ($pessoa->cpf()->digitos() === $cpf) {
-                return $pessoa;
+        foreach ($this->moradores as $morador) {
+            if ($morador->cpf()->digitos() === $cpf) {
+                return $morador;
             }
         }
 
         return null;
     }
 
-    public function criar(Pessoa $pessoa): Pessoa
+    public function criar(Morador $morador): Morador
     {
-        $this->recusarCpfRepetido($pessoa->cpf()->digitos());
+        $this->recusarCpfRepetido($morador->cpf()->digitos());
 
-        $gravada = $pessoa->comId($this->proximoId++);
-        $this->pessoas[(int) $gravada->id()] = $gravada;
+        $gravado = $morador->comId($this->proximoId++);
+        $this->moradores[(int) $gravado->id()] = $gravado;
 
-        return $gravada;
+        return $gravado;
     }
 
-    public function atualizar(Pessoa $pessoa): bool
+    public function atualizar(Morador $morador): bool
     {
-        $id = (int) $pessoa->id();
+        $id = (int) $morador->id();
 
-        if (!isset($this->pessoas[$id])) {
+        if (!isset($this->moradores[$id])) {
             return false;
         }
 
-        $this->recusarCpfRepetido($pessoa->cpf()->digitos(), $id);
-        $this->pessoas[$id] = $pessoa;
+        $this->recusarCpfRepetido($morador->cpf()->digitos(), $id);
+        $this->moradores[$id] = $morador;
 
         return true;
     }
 
     public function remover(int $id): bool
     {
-        if (!isset($this->pessoas[$id])) {
+        if (!isset($this->moradores[$id])) {
             return false;
         }
 
-        unset($this->pessoas[$id]);
+        unset($this->moradores[$id]);
 
         return true;
     }
 
     /**
-     * @return Pessoa[]
+     * @return Morador[]
      */
-    private function ordenadas(): array
+    private function ordenados(): array
     {
-        $pessoas = array_values($this->pessoas);
+        $moradores = array_values($this->moradores);
 
-        usort($pessoas, static function (Pessoa $a, Pessoa $b): int {
+        usort($moradores, static function (Morador $a, Morador $b): int {
             $porNome = strcasecmp($a->nome(), $b->nome());
 
             return $porNome !== 0 ? $porNome : (int) $a->id() <=> (int) $b->id();
         });
 
-        return $pessoas;
+        return $moradores;
     }
 
     private function recusarCpfRepetido(string $cpf, int $ignorarId = 0): void

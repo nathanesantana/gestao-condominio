@@ -31,35 +31,35 @@ export function obterDadosFormulario() {
 }
 
 export function obterIdEmEdicao() {
-  const valor = elemento('#pessoa-id').value;
+  const valor = elemento('#morador-id').value;
 
   return valor === '' ? null : Number(valor);
 }
 
 export function limparFormulario() {
-  elemento('#form-pessoa').reset();
-  elemento('#pessoa-id').value = '';
+  elemento('#form-morador').reset();
+  elemento('#morador-id').value = '';
   limparErros();
-  elemento('#titulo-formulario').textContent = 'Nova pessoa';
+  elemento('#titulo-formulario').textContent = 'Novo morador';
   elemento('#botao-salvar').textContent = 'Cadastrar';
   elemento('#botao-cancelar').hidden = true;
 }
 
-export function iniciarEdicao(pessoa) {
+export function iniciarEdicao(morador) {
   const entradas = campos();
 
-  elemento('#pessoa-id').value = String(pessoa.id);
-  entradas.nome.value = pessoa.nome;
-  entradas.cpf.value = formatarCpf(pessoa.cpf);
-  entradas.rg.value = pessoa.rg;
-  entradas.nome_genitora.value = pessoa.nome_genitora;
+  elemento('#morador-id').value = String(morador.id);
+  entradas.nome.value = morador.nome;
+  entradas.cpf.value = formatarCpf(morador.cpf);
+  entradas.rg.value = morador.rg;
+  entradas.nome_genitora.value = morador.nome_genitora;
   limparErros();
 
-  elemento('#titulo-formulario').textContent = `Editar pessoa #${pessoa.id}`;
+  elemento('#titulo-formulario').textContent = `Editar morador #${morador.id}`;
   elemento('#botao-salvar').textContent = 'Salvar alterações';
   elemento('#botao-cancelar').hidden = false;
 
-  elemento('#form-pessoa').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  elemento('#form-morador').scrollIntoView({ behavior: 'smooth', block: 'start' });
   entradas.nome.focus({ preventScroll: true });
 }
 
@@ -100,7 +100,7 @@ export function limparErros() {
 }
 
 export function aoSubmeter(handler) {
-  elemento('#form-pessoa').addEventListener('submit', handler);
+  elemento('#form-morador').addEventListener('submit', handler);
 }
 
 /**

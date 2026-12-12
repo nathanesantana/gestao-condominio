@@ -44,8 +44,8 @@ $testes = [
     'serviço' => 'testeServico',
     'erros' => 'testeErros',
     'contrato: SQLite' => static fn (): int
-        => contrato(new App\Repository\PdoPessoaRepository(bancoEmMemoria()), 'sqlite'),
-    'contrato: memória' => static fn (): int => contrato(new PessoaRepositoryEmMemoria(), 'memória'),
+        => contrato(new App\Repository\PdoMoradorRepository(bancoEmMemoria()), 'sqlite'),
+    'contrato: memória' => static fn (): int => contrato(new MoradorRepositoryEmMemoria(), 'memória'),
 ];
 
 $inicio = hrtime(true);

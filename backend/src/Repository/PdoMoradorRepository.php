@@ -7,13 +7,13 @@ namespace App\Repository;
 use App\Database\SqlDialect;
 use App\Database\SqliteDialect;
 use App\Domain\Cpf;
-use App\Domain\Pessoa;
+use App\Domain\Morador;
 use App\Exception\CpfConflictException;
 use App\Exception\IntegrityConflictException;
 use PDO;
 use PDOException;
 
-final class PdoPessoaRepository implements PessoaRepository
+final class PdoMoradorRepository implements MoradorRepository
 {
     private const COLUMNS = 'id, nome, cpf, rg, nome_genitora';
 
@@ -27,7 +27,7 @@ final class PdoPessoaRepository implements PessoaRepository
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS
-            . ' FROM pessoas ORDER BY ' . $this->dialect->orderByNome()
+            . ' FROM moradores ORDER BY ' . $this->dialect->orderByNome()
             . ' LIMIT :limite OFFSET :deslocamento',
         );
         $statement->bindValue(':limite', $limite, PDO::PARAM_INT);
@@ -39,46 +39,46 @@ final class PdoPessoaRepository implements PessoaRepository
 
     public function contar(): int
     {
-        return (int) $this->pdo->query('SELECT COUNT(*) FROM pessoas')->fetchColumn();
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM moradores')->fetchColumn();
     }
 
-    public function buscar(int $id): ?Pessoa
+    public function buscar(int $id): ?Morador
     {
-        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pessoas WHERE id = :id');
+        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM moradores WHERE id = :id');
         $statement->execute(['id' => $id]);
         $row = $statement->fetch();
 
         return $row === false ? null : $this->hydrate($row);
     }
 
-    public function buscarPorCpf(string $cpf): ?Pessoa
+    public function buscarPorCpf(string $cpf): ?Morador
     {
-        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pessoas WHERE cpf = :cpf');
+        $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM moradores WHERE cpf = :cpf');
         $statement->execute(['cpf' => $cpf]);
         $row = $statement->fetch();
 
         return $row === false ? null : $this->hydrate($row);
     }
 
-    public function criar(Pessoa $pessoa): Pessoa
+    public function criar(Morador $morador): Morador
     {
         $statement = $this->pdo->prepare(
-            'INSERT INTO pessoas (nome, cpf, rg, nome_genitora) VALUES (:nome, :cpf, :rg, :nome_genitora)',
+            'INSERT INTO moradores (nome, cpf, rg, nome_genitora) VALUES (:nome, :cpf, :rg, :nome_genitora)',
         );
 
         try {
-            $statement->execute($this->toParameters($pessoa));
+            $statement->execute($this->toParameters($morador));
         } catch (PDOException $exception) {
             $this->traduzirErroDePersistencia($exception);
         }
 
-        return $pessoa->comId((int) $this->pdo->lastInsertId());
+        return $morador->comId((int) $this->pdo->lastInsertId());
     }
 
-    public function atualizar(Pessoa $pessoa): bool
+    public function atualizar(Morador $morador): bool
     {
         $statement = $this->pdo->prepare(
-            'UPDATE pessoas
+            'UPDATE moradores
                 SET nome = :nome,
                     cpf = :cpf,
                     rg = :rg,
@@ -88,7 +88,7 @@ final class PdoPessoaRepository implements PessoaRepository
         );
 
         try {
-            $statement->execute($this->toParameters($pessoa) + ['id' => $pessoa->id()]);
+            $statement->execute($this->toParameters($morador) + ['id' => $morador->id()]);
         } catch (PDOException $exception) {
             $this->traduzirErroDePersistencia($exception);
         }
@@ -98,7 +98,7 @@ final class PdoPessoaRepository implements PessoaRepository
 
     public function remover(int $id): bool
     {
-        $statement = $this->pdo->prepare('DELETE FROM pessoas WHERE id = :id');
+        $statement = $this->pdo->prepare('DELETE FROM moradores WHERE id = :id');
         $statement->execute(['id' => $id]);
 
         return $statement->rowCount() > 0;
@@ -120,22 +120,22 @@ final class PdoPessoaRepository implements PessoaRepository
     /**
      * @return array<string, string>
      */
-    private function toParameters(Pessoa $pessoa): array
+    private function toParameters(Morador $morador): array
     {
         return [
-            'nome' => $pessoa->nome(),
-            'cpf' => $pessoa->cpf()->digitos(),
-            'rg' => $pessoa->rg(),
-            'nome_genitora' => $pessoa->nomeGenitora(),
+            'nome' => $morador->nome(),
+            'cpf' => $morador->cpf()->digitos(),
+            'rg' => $morador->rg(),
+            'nome_genitora' => $morador->nomeGenitora(),
         ];
     }
 
     /**
      * @param array<string, mixed> $row
      */
-    private function hydrate(array $row): Pessoa
+    private function hydrate(array $row): Morador
     {
-        return new Pessoa(
+        return new Morador(
             (int) $row['id'],
             (string) $row['nome'],
             new Cpf((string) $row['cpf']),
@@ -144,3 +144,4 @@ final class PdoPessoaRepository implements PessoaRepository
         );
     }
 }
+

@@ -28,28 +28,28 @@ export function exibirCarregando() {
   elemento('#contador').textContent = '';
 }
 
-export function renderizarTabela(pessoas, acoes, total = pessoas.length) {
+export function renderizarTabela(moradores, acoes, total = moradores.length) {
   const corpoTabela = elemento('#corpo-tabela');
   corpoTabela.replaceChildren();
 
-  pessoas.forEach((pessoa) => {
-    corpoTabela.append(criarLinha(pessoa, acoes));
+  moradores.forEach((morador) => {
+    corpoTabela.append(criarLinha(morador, acoes));
   });
 
   elemento('#estado-vazio').hidden = total > 0;
   elemento('#contador').textContent = total === 1
-    ? '1 pessoa cadastrada.'
-    : `${total} pessoas cadastradas.`;
+    ? '1 morador cadastrado.'
+    : `${total} moradores cadastrados.`;
 }
 
-function criarLinha(pessoa, acoes) {
+function criarLinha(morador, acoes) {
   const linha = document.createElement('tr');
   linha.append(
-    criarCelula(pessoa.nome, 'Nome', 'celula-nome'),
-    criarCelula(formatarCpf(pessoa.cpf), 'CPF', 'celula-documento'),
-    criarCelula(pessoa.rg, 'RG', 'celula-documento'),
-    criarCelula(pessoa.nome_genitora, 'Nome da genitora', 'celula-texto'),
-    criarCelulaAcoes(pessoa, acoes),
+    criarCelula(morador.nome, 'Nome', 'celula-nome'),
+    criarCelula(formatarCpf(morador.cpf), 'CPF', 'celula-documento'),
+    criarCelula(morador.rg, 'RG', 'celula-documento'),
+    criarCelula(morador.nome_genitora, 'Nome da genitora', 'celula-texto'),
+    criarCelulaAcoes(morador, acoes),
   );
 
   return linha;
@@ -67,7 +67,7 @@ function criarCelula(texto, rotulo, classe = '') {
   return celula;
 }
 
-function criarCelulaAcoes(pessoa, { aoEditar, aoRemover }) {
+function criarCelulaAcoes(morador, { aoEditar, aoRemover }) {
   const celula = document.createElement('td');
   celula.className = 'celula-acoes';
   celula.setAttribute('data-rotulo', 'Ações');
@@ -78,15 +78,15 @@ function criarCelulaAcoes(pessoa, { aoEditar, aoRemover }) {
   botaoEditar.type = 'button';
   botaoEditar.className = 'botao-acao';
   botaoEditar.textContent = 'Editar';
-  botaoEditar.setAttribute('aria-label', `Editar ${pessoa.nome}`);
-  botaoEditar.addEventListener('click', () => aoEditar(pessoa.id));
+  botaoEditar.setAttribute('aria-label', `Editar ${morador.nome}`);
+  botaoEditar.addEventListener('click', () => aoEditar(morador.id));
 
   const botaoRemover = document.createElement('button');
   botaoRemover.type = 'button';
   botaoRemover.className = 'botao-acao botao-acao--perigo';
   botaoRemover.textContent = 'Excluir';
-  botaoRemover.setAttribute('aria-label', `Excluir ${pessoa.nome}`);
-  botaoRemover.addEventListener('click', () => aoRemover(pessoa));
+  botaoRemover.setAttribute('aria-label', `Excluir ${morador.nome}`);
+  botaoRemover.addEventListener('click', () => aoRemover(morador));
 
   grupo.append(botaoEditar, botaoRemover);
   celula.append(grupo);
