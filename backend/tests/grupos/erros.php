@@ -89,6 +89,23 @@ function testeErros(): int
     );
     $casos++;
 
+    $conflitoMysql = $handler->toResponse(
+        new PDOException(
+            "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '11144477735' for key 'pessoas.uk_pessoas_cpf'",
+            23000,
+        ),
+    );
+    afirmarIgual(
+        [409, 'cpf_conflict', ['cpf' => 'Já existe uma pessoa cadastrada com este CPF.']],
+        [
+            $conflitoMysql->status,
+            $conflitoMysql->body['error']['code'] ?? '',
+            $conflitoMysql->body['error']['fields'] ?? [],
+        ],
+        'erro Duplicate entry do MySQL na chave uk_pessoas_cpf também vira 409 cpf_conflict',
+    );
+    $casos++;
+
     // SQLSTATE 23000 é qualquer violação de integridade; só a UNIQUE de cpf
     // pode ser traduzida como cpf_conflict.
     $arquivoIntegridade = sys_get_temp_dir() . '/crud-pessoas-integridade.log';

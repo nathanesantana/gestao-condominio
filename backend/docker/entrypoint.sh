@@ -1,17 +1,23 @@
 #!/bin/sh
 set -eu
 
-DB_PATH="${DB_PATH:-/var/lib/crud-pessoas/pessoas.sqlite}"
-DB_DIR="$(dirname "$DB_PATH")"
+DB_DRIVER="${DB_DRIVER:-sqlite}"
 
-mkdir -p "$DB_DIR"
-touch "$DB_PATH"
-chown -R www-data:www-data "$DB_DIR"
+if [ "$DB_DRIVER" = "sqlite" ]; then
+    DB_PATH="${DB_PATH:-/var/lib/crud-pessoas/pessoas.sqlite}"
+    DB_DIR="$(dirname "$DB_PATH")"
+
+    mkdir -p "$DB_DIR"
+    touch "$DB_PATH"
+    chown -R www-data:www-data "$DB_DIR"
+fi
 
 # Cria as tabelas caso ainda não existam (idempotente).
 php /var/www/html/bin/init-db.php
 
-# O Apache roda como www-data, então garante escrita no arquivo do SQLite.
-chown -R www-data:www-data "$DB_DIR"
+if [ "$DB_DRIVER" = "sqlite" ]; then
+    # O Apache roda como www-data, então garante escrita no arquivo do SQLite.
+    chown -R www-data:www-data "$DB_DIR"
+fi
 
 exec docker-php-entrypoint apache2-foreground

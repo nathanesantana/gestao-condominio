@@ -1,7 +1,8 @@
 FROM php:8.3-apache
 
-# mod_rewrite permite que o .htaccess encaminhe todas as rotas para public/index.php.
-RUN a2enmod rewrite \
+# mod_rewrite encaminha as rotas para public/index.php; pdo_mysql conecta ao MySQL.
+RUN docker-php-ext-install pdo_mysql \
+    && a2enmod rewrite \
     && mkdir -p /var/lib/crud-pessoas \
     && chown -R www-data:www-data /var/lib/crud-pessoas
 

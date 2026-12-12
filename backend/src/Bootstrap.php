@@ -13,7 +13,9 @@ use App\Http\ErrorHandler;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
+use App\Repository\MysqlPessoaRepository;
 use App\Repository\PdoPessoaRepository;
+use App\Repository\PessoaRepository;
 use App\Service\PessoaService;
 use Throwable;
 
@@ -60,8 +62,17 @@ final class Bootstrap
 
     private function pessoaService(): PessoaService
     {
-        $pdo = Connection::create(Config::dbPath());
+        return new PessoaService($this->pessoaRepository(), new PessoaValidator());
+    }
 
-        return new PessoaService(new PdoPessoaRepository($pdo), new PessoaValidator());
+    private function pessoaRepository(): PessoaRepository
+    {
+        $pdo = Connection::fromConfig();
+
+        if (Config::dbDriver() === 'mysql') {
+            return new MysqlPessoaRepository($pdo);
+        }
+
+        return new PdoPessoaRepository($pdo);
     }
 }
