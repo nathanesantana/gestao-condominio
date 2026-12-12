@@ -116,6 +116,27 @@
       <p id="estado-vazio" class="estado-vazio" hidden>
         Nenhuma pessoa cadastrada ainda. Use o formulário acima para começar.
       </p>
+
+      <nav id="paginacao" class="paginacao" aria-label="Paginação de pessoas" hidden>
+        <div class="paginacao-resumo">
+          <p id="resumo-paginacao" class="paginacao-texto"></p>
+          <label class="paginacao-tamanho" for="por-pagina">
+            <span>Por página</span>
+            <select id="por-pagina" name="por_pagina">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="paginacao-controles">
+          <button type="button" id="botao-pagina-anterior" class="paginacao-botao">Anterior</button>
+          <div id="lista-paginas" class="paginacao-paginas"></div>
+          <button type="button" id="botao-pagina-proxima" class="paginacao-botao">Próxima</button>
+        </div>
+      </nav>
     </section>
   </main>
 

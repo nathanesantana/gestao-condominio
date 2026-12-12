@@ -2,6 +2,9 @@ import { ApiError, pessoasApi } from './api.js';
 import { validarPessoa } from './validador.js';
 import * as ui from './ui.js';
 
+const OPCOES_POR_PAGINA = [5, 10, 20, 50];
+const PADRAO_POR_PAGINA = 10;
+
 /**
  * Trava de envio: a validação roda no cliente, mas o envio é assíncrono,
  * e dois toques no botão (ou Enter repetido) disparariam dois POSTs.
@@ -9,6 +12,37 @@ import * as ui from './ui.js';
  * enfileirados — e o botão fica desabilitado para o usuário ver o estado.
  */
 let enviando = false;
+let paginaAtual = 1;
+let porPagina = PADRAO_POR_PAGINA;
+
+function lerEstadoPaginacaoDaUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const paginaUrl = Number(params.get('pagina'));
+  const porPaginaUrl = Number(params.get('por_pagina'));
+
+  paginaAtual = Number.isInteger(paginaUrl) && paginaUrl > 0 ? paginaUrl : 1;
+  porPagina = OPCOES_POR_PAGINA.includes(porPaginaUrl) ? porPaginaUrl : PADRAO_POR_PAGINA;
+}
+
+function sincronizarUrl() {
+  const params = new URLSearchParams();
+
+  if (paginaAtual > 1) {
+    params.set('pagina', String(paginaAtual));
+  }
+
+  if (porPagina !== PADRAO_POR_PAGINA) {
+    params.set('por_pagina', String(porPagina));
+  }
+
+  const query = params.toString();
+  const destino = `${window.location.pathname}${query ? `?${query}` : ''}`;
+  const atual = `${window.location.pathname}${window.location.search}`;
+
+  if (atual !== destino) {
+    window.history.replaceState(null, '', destino);
+  }
+}
 
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
@@ -23,14 +57,40 @@ function tratarErro(erro, mensagemPadrao) {
 
 async function carregarPessoas() {
   ui.exibirCarregando();
+  ui.ocultarPaginacao();
 
   try {
-    const pessoas = await pessoasApi.listar();
-    ui.renderizarTabela(pessoas, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
+    const { data, meta } = await pessoasApi.listar({ pagina: paginaAtual, porPagina });
+    paginaAtual = meta.pagina;
+    porPagina = meta.por_pagina;
+    sincronizarUrl();
+
+    ui.renderizarTabela(data, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa }, meta.total);
+    ui.renderizarPaginacao(meta, data.length);
   } catch (erro) {
-    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPessoa });
+    ui.renderizarTabela([], { aoEditar: iniciarEdicao, aoRemover: excluirPessoa }, 0);
+    ui.ocultarPaginacao();
     tratarErro(erro, 'Não foi possível carregar os cadastros.');
   }
+}
+
+function mudarPagina(novaPagina) {
+  if (novaPagina === paginaAtual || novaPagina < 1) {
+    return;
+  }
+
+  paginaAtual = novaPagina;
+  carregarPessoas();
+}
+
+function mudarPorPagina(novoLimite) {
+  if (novoLimite === porPagina) {
+    return;
+  }
+
+  porPagina = novoLimite;
+  paginaAtual = 1;
+  carregarPessoas();
 }
 
 async function iniciarEdicao(id) {
@@ -106,12 +166,20 @@ async function excluirPessoa(pessoa) {
 }
 
 function iniciar() {
+  lerEstadoPaginacaoDaUrl();
+
   ui.aoSubmeter(salvar);
   ui.aoCancelarEdicao(() => {
     ui.limparFormulario();
     ui.exibirMensagem('Edição cancelada.', 'info');
   });
   ui.configurarEventosDeFormulario();
+
+  ui.configurarPaginacao({
+    aoMudarPagina: mudarPagina,
+    aoMudarPorPagina: mudarPorPagina,
+  });
+
   carregarPessoas();
 }
 

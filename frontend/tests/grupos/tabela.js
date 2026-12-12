@@ -140,6 +140,10 @@ export function testeTabela() {
     casos += 1;
     afirmarIgual(pessoa, pessoaRemovida, 'botão Excluir dispara aoRemover com a pessoa');
     casos += 1;
+
+    renderizarTabela([pessoa], { aoEditar: () => {}, aoRemover: () => {} }, 25);
+    afirmarIgual('25 pessoas cadastradas.', contador.textContent, 'contador exibe o total geral quando paginado');
+    casos += 1;
   });
 
   return casos;

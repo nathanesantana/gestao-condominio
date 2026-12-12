@@ -1,0 +1,157 @@
+/**
+ * Controles de paginação da listagem de pessoas.
+ * Consulta o DOM sob demanda (sem efeito colateral no import).
+ */
+
+let estadoAtual = null;
+let manipuladores = {
+  aoMudarPagina: () => {},
+  aoMudarPorPagina: () => {},
+};
+
+function elemento(seletor) {
+  return document.querySelector(seletor);
+}
+
+/**
+ * Calcula os números de página exibidos na barra, inserindo '...' quando há
+ * muitas páginas para manter o componente compacto em qualquer tela.
+ */
+export function calcularPaginasVisiveis(paginaAtual, totalPaginas) {
+  if (totalPaginas <= 1) {
+    return [1];
+  }
+
+  if (totalPaginas <= 7) {
+    return Array.from({ length: totalPaginas }, (_, indice) => indice + 1);
+  }
+
+  const paginas = [1];
+  const inicio = Math.max(2, paginaAtual - 1);
+  const fim = Math.min(totalPaginas - 1, paginaAtual + 1);
+
+  if (inicio > 2) {
+    paginas.push('...');
+  }
+
+  for (let numero = inicio; numero <= fim; numero += 1) {
+    paginas.push(numero);
+  }
+
+  if (fim < totalPaginas - 1) {
+    paginas.push('...');
+  }
+
+  paginas.push(totalPaginas);
+
+  return paginas;
+}
+
+export function configurarPaginacao({ aoMudarPagina, aoMudarPorPagina } = {}) {
+  manipuladores = {
+    aoMudarPagina: aoMudarPagina ?? (() => {}),
+    aoMudarPorPagina: aoMudarPorPagina ?? (() => {}),
+  };
+
+  elemento('#botao-pagina-anterior')?.addEventListener('click', () => {
+    if (estadoAtual?.tem_anterior) {
+      manipuladores.aoMudarPagina(estadoAtual.pagina - 1);
+    }
+  });
+
+  elemento('#botao-pagina-proxima')?.addEventListener('click', () => {
+    if (estadoAtual?.tem_proxima) {
+      manipuladores.aoMudarPagina(estadoAtual.pagina + 1);
+    }
+  });
+
+  elemento('#por-pagina')?.addEventListener('change', (evento) => {
+    const novoLimite = Number(evento.target.value);
+
+    if (Number.isInteger(novoLimite) && novoLimite > 0) {
+      manipuladores.aoMudarPorPagina(novoLimite);
+    }
+  });
+}
+
+export function ocultarPaginacao() {
+  estadoAtual = null;
+  const barra = elemento('#paginacao');
+
+  if (barra) {
+    barra.hidden = true;
+  }
+}
+
+export function renderizarPaginacao(meta, quantidadeNaPagina) {
+  const barra = elemento('#paginacao');
+
+  if (!barra) {
+    return;
+  }
+
+  if (!meta || meta.total <= 0) {
+    ocultarPaginacao();
+    return;
+  }
+
+  estadoAtual = meta;
+  barra.hidden = false;
+
+  const inicio = (meta.pagina - 1) * meta.por_pagina + 1;
+  const fim = Math.min(meta.total, inicio + Math.max(quantidadeNaPagina, 0) - 1);
+  const resumo = elemento('#resumo-paginacao');
+
+  if (resumo) {
+    resumo.textContent = `Mostrando ${inicio}–${fim} de ${meta.total}`;
+  }
+
+  const seletorLimite = elemento('#por-pagina');
+  if (seletorLimite) {
+    seletorLimite.value = String(meta.por_pagina);
+  }
+
+  const botaoAnterior = elemento('#botao-pagina-anterior');
+  if (botaoAnterior) {
+    botaoAnterior.disabled = !meta.tem_anterior;
+  }
+
+  const botaoProxima = elemento('#botao-pagina-proxima');
+  if (botaoProxima) {
+    botaoProxima.disabled = !meta.tem_proxima;
+  }
+
+  const listaPaginas = elemento('#lista-paginas');
+  if (!listaPaginas) {
+    return;
+  }
+
+  listaPaginas.replaceChildren();
+
+  calcularPaginasVisiveis(meta.pagina, meta.total_paginas).forEach((item) => {
+    if (item === '...') {
+      const reticencias = document.createElement('span');
+      reticencias.className = 'paginacao-reticencias';
+      reticencias.setAttribute('aria-hidden', 'true');
+      reticencias.textContent = '…';
+      listaPaginas.append(reticencias);
+      return;
+    }
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = item === meta.pagina
+      ? 'paginacao-botao paginacao-botao--ativa'
+      : 'paginacao-botao';
+    botao.textContent = String(item);
+    botao.setAttribute('aria-label', `Página ${item}`);
+
+    if (item === meta.pagina) {
+      botao.setAttribute('aria-current', 'page');
+    } else {
+      botao.addEventListener('click', () => manipuladores.aoMudarPagina(item));
+    }
+
+    listaPaginas.append(botao);
+  });
+}

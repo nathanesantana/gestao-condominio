@@ -28,7 +28,7 @@ export function exibirCarregando() {
   elemento('#contador').textContent = '';
 }
 
-export function renderizarTabela(pessoas, acoes) {
+export function renderizarTabela(pessoas, acoes, total = pessoas.length) {
   const corpoTabela = elemento('#corpo-tabela');
   corpoTabela.replaceChildren();
 
@@ -36,10 +36,10 @@ export function renderizarTabela(pessoas, acoes) {
     corpoTabela.append(criarLinha(pessoa, acoes));
   });
 
-  elemento('#estado-vazio').hidden = pessoas.length > 0;
-  elemento('#contador').textContent = pessoas.length === 1
+  elemento('#estado-vazio').hidden = total > 0;
+  elemento('#contador').textContent = total === 1
     ? '1 pessoa cadastrada.'
-    : `${pessoas.length} pessoas cadastradas.`;
+    : `${total} pessoas cadastradas.`;
 }
 
 function criarLinha(pessoa, acoes) {

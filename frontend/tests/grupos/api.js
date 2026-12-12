@@ -29,8 +29,37 @@ function apiCom(fetchImpl) {
 export async function testeApi() {
   let casos = 0;
 
-  const lista = apiCom(async () => resposta({ data: [{ id: 1, nome: 'Maria' }] }));
-  afirmarIgual([{ id: 1, nome: 'Maria' }], await lista.listar(), 'listar devolve o array de data');
+  let urlLista;
+
+  const lista = apiCom(async (url) => {
+    urlLista = url;
+
+    return resposta({
+      data: [{ id: 1, nome: 'Maria' }],
+      meta: {
+        total: 12,
+        pagina: 2,
+        por_pagina: 5,
+        total_paginas: 3,
+        tem_anterior: true,
+        tem_proxima: true,
+      },
+    });
+  });
+
+  const paginado = await lista.listar({ pagina: 2, porPagina: 5 });
+  afirmarIgual(`${BASE}/pessoas?pagina=2&por_pagina=5`, urlLista, 'listar envia pagina e por_pagina na query string');
+  casos += 1;
+  afirmarIgual([{ id: 1, nome: 'Maria' }], paginado.data, 'listar devolve os itens da página em data');
+  casos += 1;
+  afirmarIgual(12, paginado.meta.total, 'listar preserva meta.total');
+  casos += 1;
+  afirmarIgual(3, paginado.meta.total_paginas, 'listar preserva meta.total_paginas');
+  casos += 1;
+
+  const listaSemMeta = apiCom(async () => resposta({ data: [{ id: 1, nome: 'Maria' }] }));
+  const padrao = await listaSemMeta.listar();
+  afirmarIgual(1, padrao.meta.total, 'listar calcula meta padrão quando ausente');
   casos += 1;
 
   const detalhe = apiCom(async () => resposta({ data: { id: 7, nome: 'Ana' } }));
