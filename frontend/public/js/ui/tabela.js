@@ -38,8 +38,8 @@ export function renderizarTabela(moradores, acoes, total = moradores.length) {
 
   elemento('#estado-vazio').hidden = total > 0;
   elemento('#contador').textContent = total === 1
-    ? '1 morador cadastrado.'
-    : `${total} moradores cadastrados.`;
+    ? 'Total: 1 morador'
+    : `Total: ${total} moradores`;
 }
 
 function criarLinha(morador, acoes) {
@@ -48,7 +48,7 @@ function criarLinha(morador, acoes) {
     criarCelula(morador.nome, 'Nome', 'celula-nome'),
     criarCelula(formatarCpf(morador.cpf), 'CPF', 'celula-documento'),
     criarCelula(morador.rg, 'RG', 'celula-documento'),
-    criarCelula(morador.nome_genitora, 'Nome da genitora', 'celula-texto'),
+    criarCelula(morador.nome_genitora, 'Nome da mãe', 'celula-texto'),
     criarCelulaAcoes(morador, acoes),
   );
 
@@ -76,7 +76,7 @@ function criarCelulaAcoes(morador, { aoEditar, aoRemover }) {
 
   const botaoEditar = document.createElement('button');
   botaoEditar.type = 'button';
-  botaoEditar.className = 'botao-acao';
+  botaoEditar.className = 'botao-acao botao-acao--editar';
   botaoEditar.textContent = 'Editar';
   botaoEditar.setAttribute('aria-label', `Editar ${morador.nome}`);
   botaoEditar.addEventListener('click', () => aoEditar(morador.id));

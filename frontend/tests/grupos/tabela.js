@@ -85,7 +85,7 @@ export function testeTabela() {
     casos += 1;
     afirmar('estado vazio aparece quando não há cadastros', estadoVazio.hidden === false);
     casos += 1;
-    afirmarIgual('0 moradores cadastrados.', contador.textContent, 'contador no plural para zero moradores');
+    afirmarIgual('Total: 0 moradores', contador.textContent, 'contador no plural para zero moradores');
     casos += 1;
   });
 
@@ -108,7 +108,7 @@ export function testeTabela() {
 
     afirmar('estado vazio fica oculto quando há cadastros', estadoVazio.hidden === true);
     casos += 1;
-    afirmarIgual('1 morador cadastrado.', contador.textContent, 'contador no singular para 1 morador');
+    afirmarIgual('Total: 1 morador', contador.textContent, 'contador no singular para 1 morador');
     casos += 1;
 
     const linha = corpoTabela.children[0];
@@ -117,7 +117,7 @@ export function testeTabela() {
     casos += 1;
 
     afirmarIgual(
-      ['Nome', 'CPF', 'RG', 'Nome da genitora', 'Ações'],
+      ['Nome', 'CPF', 'RG', 'Nome da mãe', 'Ações'],
       celulas.map((celula) => celula.attributes['data-rotulo']),
       'cada célula leva data-rotulo para o layout em cards no mobile',
     );
@@ -142,7 +142,7 @@ export function testeTabela() {
     casos += 1;
 
     renderizarTabela([morador], { aoEditar: () => {}, aoRemover: () => {} }, 25);
-    afirmarIgual('25 moradores cadastrados.', contador.textContent, 'contador exibe o total geral quando paginado');
+    afirmarIgual('Total: 25 moradores', contador.textContent, 'contador exibe o total geral quando paginado');
     casos += 1;
   });
 

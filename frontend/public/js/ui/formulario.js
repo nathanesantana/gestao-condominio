@@ -36,12 +36,18 @@ export function obterIdEmEdicao() {
   return valor === '' ? null : Number(valor);
 }
 
+function definirTextoBotaoSalvar(texto) {
+  const destino = elemento('#botao-salvar-texto') ?? elemento('#botao-salvar');
+  destino.textContent = texto;
+}
+
 export function limparFormulario() {
   elemento('#form-morador').reset();
   elemento('#morador-id').value = '';
   limparErros();
-  elemento('#titulo-formulario').textContent = 'Novo morador';
-  elemento('#botao-salvar').textContent = 'Cadastrar';
+  elemento('#titulo-formulario').textContent = 'Novo Morador';
+  definirTextoBotaoSalvar('Cadastrar');
+  elemento('#botao-salvar').classList.remove('botao-primario--edicao');
   elemento('#botao-cancelar').hidden = true;
 }
 
@@ -56,7 +62,8 @@ export function iniciarEdicao(morador) {
   limparErros();
 
   elemento('#titulo-formulario').textContent = `Editar morador #${morador.id}`;
-  elemento('#botao-salvar').textContent = 'Salvar alterações';
+  definirTextoBotaoSalvar('Salvar alterações');
+  elemento('#botao-salvar').classList.add('botao-primario--edicao');
   elemento('#botao-cancelar').hidden = false;
 
   elemento('#form-morador').scrollIntoView({ behavior: 'smooth', block: 'start' });
