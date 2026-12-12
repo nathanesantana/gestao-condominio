@@ -4,8 +4,6 @@ const NOME_MINIMO = 3;
 const NOME_MAXIMO = 120;
 const RG_MINIMO = 4;
 const RG_MAXIMO = 20;
-const SENHA_MINIMA = 8;
-const SENHA_MAXIMA = 128;
 const PADRAO_NOME = /^[\p{L}][\p{L} '.-]*$/u;
 const PADRAO_RG = /^[A-Za-z0-9./\- ]+$/;
 
@@ -85,35 +83,6 @@ export function validarPessoa(dados) {
       erros[campo] = mensagem;
     }
   });
-
-  return erros;
-}
-
-export function validarTrocaSenha(dados) {
-  const erros = {};
-  const senhaAtual = String(dados.senha_atual ?? '');
-  const novaSenha = String(dados.nova_senha ?? '');
-  const confirmarSenha = String(dados.confirmar_senha ?? '');
-
-  if (senhaAtual.trim() === '') {
-    erros.senha_atual = 'A senha atual é obrigatória.';
-  }
-
-  if (novaSenha === '') {
-    erros.nova_senha = 'A nova senha é obrigatória.';
-  } else if (novaSenha.length < SENHA_MINIMA) {
-    erros.nova_senha = `A nova senha deve ter no mínimo ${SENHA_MINIMA} caracteres.`;
-  } else if (novaSenha.length > SENHA_MAXIMA) {
-    erros.nova_senha = `A nova senha deve ter no máximo ${SENHA_MAXIMA} caracteres.`;
-  } else if (senhaAtual !== '' && novaSenha === senhaAtual) {
-    erros.nova_senha = 'A nova senha deve ser diferente da senha atual.';
-  }
-
-  if (confirmarSenha === '') {
-    erros.confirmar_senha = 'A confirmação da nova senha é obrigatória.';
-  } else if (novaSenha !== confirmarSenha) {
-    erros.confirmar_senha = 'A confirmação deve ser igual à nova senha.';
-  }
 
   return erros;
 }

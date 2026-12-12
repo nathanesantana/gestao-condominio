@@ -10,59 +10,13 @@
 <body>
   <header class="topo">
     <div class="topo-interno">
-      <div class="topo-barra">
-        <div class="topo-marca">
-          <h1>Cadastro de Pessoas</h1>
-          <p>CRUD de exemplo com frontend e backend separados.</p>
-        </div>
-
-        <button
-          type="button"
-          id="botao-menu"
-          class="botao-menu"
-          aria-expanded="false"
-          aria-controls="menu-navegacao"
-          aria-label="Abrir menu"
-        >
-          <span class="botao-menu-icone" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
-          </span>
-          <span class="botao-menu-rotulo">Menu</span>
-        </button>
-
-        <nav id="menu-navegacao" class="menu-navegacao" aria-label="Menu principal">
-          <button
-            type="button"
-            class="menu-item menu-item--ativo"
-            data-secao="pessoas"
-            aria-current="page"
-          >
-            Pessoas
-          </button>
-          <button
-            type="button"
-            class="menu-item"
-            data-secao="trocar-senha"
-          >
-            Trocar senha
-          </button>
-          <button
-            type="button"
-            id="botao-sair"
-            class="menu-item menu-item--sair"
-          >
-            Sair
-          </button>
-        </nav>
-      </div>
+      <h1>Cadastro de Pessoas</h1>
+      <p>CRUD de exemplo com frontend e backend separados.</p>
     </div>
   </header>
 
   <main class="conteudo">
-    <div id="secao-pessoas" class="secao-app secao-pessoas" data-secao-conteudo="pessoas">
-      <section class="cartao" aria-labelledby="titulo-formulario">
+    <section class="cartao" aria-labelledby="titulo-formulario">
       <h2 id="titulo-formulario">Nova pessoa</h2>
 
       <form id="form-pessoa" class="formulario" novalidate>
@@ -162,73 +116,6 @@
       <p id="estado-vazio" class="estado-vazio" hidden>
         Nenhuma pessoa cadastrada ainda. Use o formulário acima para começar.
       </p>
-    </section>
-    </div>
-
-    <section
-      id="secao-trocar-senha"
-      class="secao-app cartao cartao-estreito"
-      data-secao-conteudo="trocar-senha"
-      aria-labelledby="titulo-trocar-senha"
-      hidden
-    >
-      <h2 id="titulo-trocar-senha">Trocar senha</h2>
-      <p class="subtitulo-secao">
-        Atualize sua senha de acesso. A integração com a API será ativada na etapa de login.
-      </p>
-
-      <div id="mensagem-senha" class="mensagem" role="status" aria-live="polite" hidden></div>
-
-      <form id="form-trocar-senha" class="formulario" novalidate>
-        <div class="grade-senha">
-          <div class="campo">
-            <label for="senha-atual">Senha atual</label>
-            <input
-              type="password"
-              id="senha-atual"
-              name="senha_atual"
-              autocomplete="current-password"
-              aria-describedby="erro-senha-atual"
-              required
-            >
-            <p class="erro-campo" id="erro-senha-atual" data-erro-senha-de="senha_atual" role="alert" hidden></p>
-          </div>
-
-          <div class="campo">
-            <label for="nova-senha">Nova senha</label>
-            <input
-              type="password"
-              id="nova-senha"
-              name="nova_senha"
-              minlength="8"
-              autocomplete="new-password"
-              aria-describedby="dica-nova-senha erro-nova-senha"
-              required
-            >
-            <p class="dica-campo" id="dica-nova-senha">Mínimo de 8 caracteres e diferente da senha atual.</p>
-            <p class="erro-campo" id="erro-nova-senha" data-erro-senha-de="nova_senha" role="alert" hidden></p>
-          </div>
-
-          <div class="campo">
-            <label for="confirmar-senha">Confirmar nova senha</label>
-            <input
-              type="password"
-              id="confirmar-senha"
-              name="confirmar_senha"
-              minlength="8"
-              autocomplete="new-password"
-              aria-describedby="erro-confirmar-senha"
-              required
-            >
-            <p class="erro-campo" id="erro-confirmar-senha" data-erro-senha-de="confirmar_senha" role="alert" hidden></p>
-          </div>
-        </div>
-
-        <div class="acoes-formulario">
-          <button type="submit" id="botao-salvar-senha" class="botao-primario">Alterar senha</button>
-          <button type="button" id="botao-voltar-pessoas" class="botao-secundario">Voltar para Pessoas</button>
-        </div>
-      </form>
     </section>
   </main>
 
