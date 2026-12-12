@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Domain\Cpf;
+use App\Domain\PaginaDePessoas;
 use App\Domain\Pessoa;
 use App\Domain\PessoaValidatorInterface;
 use App\Exception\NotFoundException;
@@ -20,6 +21,10 @@ final class PessoaService
     /** Mesma frase no 422 (pré-checagem) e no 409 (UNIQUE do banco). */
     public const MENSAGEM_CPF_DUPLICADO = 'Já existe uma pessoa cadastrada com este CPF.';
 
+    public const PADRAO_POR_PAGINA = 10;
+
+    public const LIMITE_MAXIMO_POR_PAGINA = 100;
+
     public function __construct(
         private readonly PessoaRepository $repository,
         private readonly PessoaValidatorInterface $validator,
@@ -32,6 +37,29 @@ final class PessoaService
     public function listar(): array
     {
         return $this->repository->todos();
+    }
+
+    public function listarPaginado(int $pagina = 1, int $porPagina = self::PADRAO_POR_PAGINA): PaginaDePessoas
+    {
+        $porPaginaNormalizado = max(1, min(self::LIMITE_MAXIMO_POR_PAGINA, $porPagina));
+        $paginaNormalizada = max(1, $pagina);
+
+        $total = $this->repository->contar();
+        $totalPaginas = max(1, (int) ceil($total / $porPaginaNormalizado));
+        $paginaEfetiva = min($paginaNormalizada, $totalPaginas);
+        $deslocamento = ($paginaEfetiva - 1) * $porPaginaNormalizado;
+
+        $itens = $total === 0
+            ? []
+            : $this->repository->paginar($porPaginaNormalizado, $deslocamento);
+
+        return new PaginaDePessoas(
+            $itens,
+            $total,
+            $paginaEfetiva,
+            $porPaginaNormalizado,
+            $totalPaginas,
+        );
     }
 
     public function buscar(int $id): Pessoa

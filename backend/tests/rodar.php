@@ -25,6 +25,7 @@ define('ORIGEM', getenv('ORIGEM_PERMITIDA') ?: 'http://localhost:8080');
 $testes = [
     'health' => 'testeHealth',
     'lista' => 'testeLista',
+    'paginação' => 'testePaginacao',
     'criar' => 'testeCriar',
     'criar inválido' => 'testeCriarInvalido',
     'cpf repetido' => 'testeCpfRepetido',

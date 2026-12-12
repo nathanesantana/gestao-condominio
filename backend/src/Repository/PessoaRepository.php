@@ -17,6 +17,13 @@ interface PessoaRepository
      */
     public function todos(): array;
 
+    /**
+     * @return Pessoa[]
+     */
+    public function paginar(int $limite, int $deslocamento): array;
+
+    public function contar(): int;
+
     public function buscar(int $id): ?Pessoa;
 
     public function buscarPorCpf(string $cpf): ?Pessoa;

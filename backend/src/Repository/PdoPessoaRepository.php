@@ -25,6 +25,23 @@ final class PdoPessoaRepository implements PessoaRepository
         return array_map([$this, 'hydrate'], $statement->fetchAll());
     }
 
+    public function paginar(int $limite, int $deslocamento): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM pessoas ORDER BY nome COLLATE NOCASE, id LIMIT :limite OFFSET :deslocamento',
+        );
+        $statement->bindValue(':limite', $limite, PDO::PARAM_INT);
+        $statement->bindValue(':deslocamento', $deslocamento, PDO::PARAM_INT);
+        $statement->execute();
+
+        return array_map([$this, 'hydrate'], $statement->fetchAll());
+    }
+
+    public function contar(): int
+    {
+        return (int) $this->pdo->query('SELECT COUNT(*) FROM pessoas')->fetchColumn();
+    }
+
     public function buscar(int $id): ?Pessoa
     {
         $statement = $this->pdo->prepare('SELECT ' . self::COLUMNS . ' FROM pessoas WHERE id = :id');

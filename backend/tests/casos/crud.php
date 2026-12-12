@@ -21,12 +21,49 @@ function testeLista(): int
 {
     $resposta = api('GET', '/pessoas');
     $dados = corpo($resposta);
+    $meta = $dados['meta'] ?? [];
 
     afirmarIgual(200, $resposta['status'], 'a lista responde 200');
     afirmar('data é uma lista', is_array($dados['data'] ?? null));
-    afirmarIgual(count($dados['data']), $dados['meta']['total'] ?? -1, 'meta.total conta a lista');
+    afirmar('meta.total é inteiro', is_int($meta['total'] ?? null));
+    afirmarIgual(1, $meta['pagina'] ?? 0, 'página padrão é 1');
+    afirmarIgual(10, $meta['por_pagina'] ?? 0, 'por_pagina padrão é 10');
+    afirmar('meta.total_paginas é inteiro >= 1', is_int($meta['total_paginas'] ?? null) && $meta['total_paginas'] >= 1);
 
-    return 3;
+    return 6;
+}
+
+function testePaginacao(): int
+{
+    $ids = [
+        cadastrar(pessoa(['nome' => 'AA Paginacao Um'])),
+        cadastrar(pessoa(['nome' => 'AA Paginacao Dois'])),
+        cadastrar(pessoa(['nome' => 'AA Paginacao Tres'])),
+    ];
+
+    try {
+        $pagina1 = corpo(api('GET', '/pessoas?pagina=1&por_pagina=2'));
+        $pagina2 = corpo(api('GET', '/pessoas?pagina=2&por_pagina=2'));
+        $alem = corpo(api('GET', '/pessoas?pagina=999&por_pagina=2'));
+
+        afirmarIgual(2, count($pagina1['data'] ?? []), 'página 1 respeita por_pagina=2');
+        afirmarIgual(1, $pagina1['meta']['pagina'] ?? 0, 'meta.pagina confirma página 1');
+        afirmarIgual(false, $pagina1['meta']['tem_anterior'] ?? true, 'página 1 não tem anterior');
+        afirmarIgual(true, $pagina1['meta']['tem_proxima'] ?? false, 'página 1 tem próxima');
+        afirmarIgual(2, $pagina2['meta']['pagina'] ?? 0, 'meta.pagina confirma página 2');
+        afirmarIgual(true, $pagina2['meta']['tem_anterior'] ?? false, 'página 2 tem anterior');
+        afirmarIgual(
+            $alem['meta']['total_paginas'] ?? -1,
+            $alem['meta']['pagina'] ?? -2,
+            'página além do total é ajustada para a última página',
+        );
+    } finally {
+        foreach ($ids as $id) {
+            apagar($id);
+        }
+    }
+
+    return 7;
 }
 
 function testeCriar(): int
@@ -85,7 +122,7 @@ function testeCpfRepetido(): int
         'com a mensagem no campo cpf',
     );
 
-    $lista = corpo(api('GET', '/pessoas'))['data'] ?? [];
+    $lista = corpo(api('GET', '/pessoas?por_pagina=100'))['data'] ?? [];
     $cpf = preg_replace('/\D+/', '', (string) $dados['cpf']);
     $mesmoCpf = array_filter($lista, static fn (array $item): bool => ($item['cpf'] ?? '') === $cpf);
     afirmarIgual(1, count($mesmoCpf), 'e só existe uma pessoa com esse CPF');

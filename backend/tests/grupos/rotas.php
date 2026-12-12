@@ -76,6 +76,16 @@ function testeRotas(): int
     );
     $casos++;
 
+    $comQuery = pedidoDeTeste('GET', '/pessoas?pagina=2&por_pagina=5');
+    afirmarIgual('/pessoas', $comQuery->path(), 'path ignora a query string');
+    $casos++;
+    afirmarIgual('2', $comQuery->query('pagina'), 'lê parâmetro pagina da query string');
+    $casos++;
+    afirmarIgual('5', $comQuery->query('por_pagina'), 'lê parâmetro por_pagina da query string');
+    $casos++;
+    afirmarIgual('padrao', $comQuery->query('inexistente', 'padrao'), 'devolve padrão quando parâmetro não existe');
+    $casos++;
+
     unset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'], $_SERVER['CONTENT_TYPE']);
 
     return $casos;

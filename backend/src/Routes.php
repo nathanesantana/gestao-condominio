@@ -27,7 +27,7 @@ final class Routes
     {
         $router->get('/health', static fn (): Response => Response::json(['status' => 'ok']));
 
-        $router->get('/pessoas', static fn (): Response => $controller()->index());
+        $router->get('/pessoas', static fn (Request $request): Response => $controller()->index($request));
         $router->post('/pessoas', static fn (Request $request): Response => $controller()->store($request));
 
         $router->get(

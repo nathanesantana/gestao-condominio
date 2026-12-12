@@ -15,12 +15,14 @@ final class Request
 {
     /**
      * @param array<string, string> $headers
+     * @param array<string, string> $query
      */
     private function __construct(
         private readonly string $method,
         private readonly string $path,
         private readonly array $headers,
         private readonly string $rawBody,
+        private readonly array $query = [],
     ) {
     }
 
@@ -28,12 +30,14 @@ final class Request
     {
         $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
         $path = (string) (parse_url($uri, PHP_URL_PATH) ?: '/');
+        $queryString = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
 
         return new self(
             strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')),
             $path === '/' ? $path : rtrim($path, '/'),
             self::headersFromServer($_SERVER),
             (string) file_get_contents('php://input'),
+            self::parseQueryString($queryString),
         );
     }
 
@@ -45,6 +49,11 @@ final class Request
     public function path(): string
     {
         return $this->path;
+    }
+
+    public function query(string $name, ?string $default = null): ?string
+    {
+        return $this->query[$name] ?? $default;
     }
 
     public function header(string $name): ?string
@@ -111,5 +120,27 @@ final class Request
         }
 
         return $headers;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function parseQueryString(string $queryString): array
+    {
+        if ($queryString === '') {
+            return [];
+        }
+
+        $parsed = [];
+        parse_str($queryString, $parsed);
+        $query = [];
+
+        foreach ($parsed as $key => $value) {
+            if (is_scalar($value)) {
+                $query[(string) $key] = (string) $value;
+            }
+        }
+
+        return $query;
     }
 }

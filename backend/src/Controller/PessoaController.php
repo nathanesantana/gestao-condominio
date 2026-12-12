@@ -20,16 +20,27 @@ final class PessoaController
     {
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $pagina = $this->lerInteiroPositivo($request->query('pagina'), 1);
+        $porPagina = $this->lerInteiroPositivo($request->query('por_pagina'), PessoaService::PADRAO_POR_PAGINA);
+
+        $resultado = $this->service->listarPaginado($pagina, $porPagina);
         $pessoas = array_map(
             static fn (Pessoa $pessoa): array => PessoaPresenter::toArray($pessoa),
-            $this->service->listar(),
+            $resultado->itens(),
         );
 
         return Response::json([
             'data' => $pessoas,
-            'meta' => ['total' => count($pessoas)],
+            'meta' => [
+                'total' => $resultado->total(),
+                'pagina' => $resultado->pagina(),
+                'por_pagina' => $resultado->porPagina(),
+                'total_paginas' => $resultado->totalPaginas(),
+                'tem_anterior' => $resultado->temAnterior(),
+                'tem_proxima' => $resultado->temProxima(),
+            ],
         ]);
     }
 
@@ -59,5 +70,16 @@ final class PessoaController
         $this->service->remover($id);
 
         return Response::noContent();
+    }
+
+    private function lerInteiroPositivo(?string $valor, int $padrao): int
+    {
+        if ($valor === null || !preg_match('/^\d+$/', $valor)) {
+            return $padrao;
+        }
+
+        $numero = (int) $valor;
+
+        return $numero > 0 ? $numero : $padrao;
     }
 }

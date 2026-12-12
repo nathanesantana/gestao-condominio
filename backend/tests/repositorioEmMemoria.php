@@ -37,6 +37,16 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
         return $pessoas;
     }
 
+    public function paginar(int $limite, int $deslocamento): array
+    {
+        return array_slice($this->todos(), $deslocamento, $limite);
+    }
+
+    public function contar(): int
+    {
+        return count($this->pessoas);
+    }
+
     public function buscar(int $id): ?Pessoa
     {
         return $this->pessoas[$id] ?? null;

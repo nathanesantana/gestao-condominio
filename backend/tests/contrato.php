@@ -21,6 +21,8 @@ function contrato(PessoaRepository $repositorio, string $onde): int
 
     afirmarIgual([], $repositorio->todos(), "[$onde] a coleção começa vazia");
     $casos++;
+    afirmarIgual(0, $repositorio->contar(), "[$onde] contar começa em zero");
+    $casos++;
 
     $maria = $repositorio->criar(
         new Pessoa(null, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1234', 'Ana Lima'),
@@ -62,6 +64,23 @@ function contrato(PessoaRepository $repositorio, string $onde): int
     );
     $casos++;
     afirmar("[$onde] todos devolve Pessoa, não array", $repositorio->todos()[0] instanceof Pessoa);
+    $casos++;
+
+    afirmarIgual(3, $repositorio->contar(), "[$onde] contar devolve o total de registros");
+    $casos++;
+    afirmarIgual(
+        ['ana Clara', 'Maria da Silva'],
+        array_map(static fn (Pessoa $pessoa): string => $pessoa->nome(), $repositorio->paginar(2, 0)),
+        "[$onde] paginar devolve a primeira fatia respeitando a ordenação",
+    );
+    $casos++;
+    afirmarIgual(
+        ['Zeca Prado'],
+        array_map(static fn (Pessoa $pessoa): string => $pessoa->nome(), $repositorio->paginar(2, 2)),
+        "[$onde] paginar devolve a segunda fatia com deslocamento",
+    );
+    $casos++;
+    afirmarIgual([], $repositorio->paginar(2, 10), "[$onde] paginar além do fim devolve lista vazia");
     $casos++;
 
     $alterada = new Pessoa((int) $maria->id(), 'Maria Santos', new Cpf('11144477735'), 'MG-1', 'Ana Lima');
