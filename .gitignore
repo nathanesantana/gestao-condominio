@@ -1,3 +1,7 @@
+# Variáveis de ambiente locais (mantenha apenas .env.example versionado)
+.env
+.env.local
+
 # Banco de dados local (quando a API roda fora do Docker)
 backend/var/
 *.sqlite
