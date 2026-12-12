@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Domain\Pessoa;
 use App\Http\PessoaPresenter;
 use App\Http\Request;
 use App\Http\Response;
@@ -12,7 +11,7 @@ use App\Service\PessoaService;
 
 /**
  * Camada HTTP: traduz requisição em chamadas de serviço
- * e serviço em resposta JSON.
+ * e delega a serialização da resposta ao PessoaPresenter.
  */
 final class PessoaController
 {
@@ -22,26 +21,12 @@ final class PessoaController
 
     public function index(Request $request): Response
     {
-        $pagina = $this->lerInteiroPositivo($request->query('pagina'), 1);
-        $porPagina = $this->lerInteiroPositivo($request->query('por_pagina'), PessoaService::PADRAO_POR_PAGINA);
+        $pagina = $request->queryInt('pagina', 1);
+        $porPagina = $request->queryInt('por_pagina', PessoaService::PADRAO_POR_PAGINA);
 
-        $resultado = $this->service->listarPaginado($pagina, $porPagina);
-        $pessoas = array_map(
-            static fn (Pessoa $pessoa): array => PessoaPresenter::toArray($pessoa),
-            $resultado->itens(),
+        return Response::json(
+            PessoaPresenter::paginated($this->service->listarPaginado($pagina, $porPagina)),
         );
-
-        return Response::json([
-            'data' => $pessoas,
-            'meta' => [
-                'total' => $resultado->total(),
-                'pagina' => $resultado->pagina(),
-                'por_pagina' => $resultado->porPagina(),
-                'total_paginas' => $resultado->totalPaginas(),
-                'tem_anterior' => $resultado->temAnterior(),
-                'tem_proxima' => $resultado->temProxima(),
-            ],
-        ]);
     }
 
     public function show(int $id): Response
@@ -70,16 +55,5 @@ final class PessoaController
         $this->service->remover($id);
 
         return Response::noContent();
-    }
-
-    private function lerInteiroPositivo(?string $valor, int $padrao): int
-    {
-        if ($valor === null || !preg_match('/^\d+$/', $valor)) {
-            return $padrao;
-        }
-
-        $numero = (int) $valor;
-
-        return $numero > 0 ? $numero : $padrao;
     }
 }

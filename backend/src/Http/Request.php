@@ -56,6 +56,19 @@ final class Request
         return $this->query[$name] ?? $default;
     }
 
+    public function queryInt(string $name, int $default): int
+    {
+        $value = $this->query($name);
+
+        if ($value === null || !preg_match('/^\d+$/', $value)) {
+            return $default;
+        }
+
+        $number = (int) $value;
+
+        return $number > 0 ? $number : $default;
+    }
+
     public function header(string $name): ?string
     {
         return $this->headers[strtolower($name)] ?? null;

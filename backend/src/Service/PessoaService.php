@@ -8,6 +8,7 @@ use App\Domain\Cpf;
 use App\Domain\PaginaDePessoas;
 use App\Domain\Pessoa;
 use App\Domain\PessoaValidatorInterface;
+use App\Exception\CpfConflictException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
 use App\Repository\PessoaRepository;
@@ -19,7 +20,7 @@ use App\Repository\PessoaRepository;
 final class PessoaService
 {
     /** Mesma frase no 422 (pré-checagem) e no 409 (UNIQUE do banco). */
-    public const MENSAGEM_CPF_DUPLICADO = 'Já existe uma pessoa cadastrada com este CPF.';
+    public const MENSAGEM_CPF_DUPLICADO = CpfConflictException::MENSAGEM_PADRAO;
 
     public const PADRAO_POR_PAGINA = 10;
 
@@ -29,14 +30,6 @@ final class PessoaService
         private readonly PessoaRepository $repository,
         private readonly PessoaValidatorInterface $validator,
     ) {
-    }
-
-    /**
-     * @return Pessoa[]
-     */
-    public function listar(): array
-    {
-        return $this->repository->todos();
     }
 
     public function listarPaginado(int $pagina = 1, int $porPagina = self::PADRAO_POR_PAGINA): PaginaDePessoas

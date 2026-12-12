@@ -4,53 +4,68 @@ declare(strict_types=1);
 
 namespace App\Config;
 
+/**
+ * Adaptador de variáveis de ambiente.
+ * Usado apenas na borda (Bootstrap e bin/init-db.php).
+ */
 final class Config
 {
     public static function dbDriver(): string
     {
         $driver = strtolower(trim((string) getenv('DB_DRIVER')));
 
-        return $driver === 'mysql' ? 'mysql' : 'sqlite';
+        return $driver !== '' ? $driver : 'sqlite';
     }
 
     public static function dbPath(): string
     {
-        $path = getenv('DB_PATH');
-
-        if (is_string($path) && $path !== '') {
-            return $path;
-        }
-
-        return dirname(__DIR__, 2) . '/var/pessoas.sqlite';
+        return self::env('DB_PATH', dirname(__DIR__, 2) . '/var/pessoas.sqlite');
     }
 
-    public static function mysqlHost(): string
+    public static function dbHost(): string
     {
         return self::env('DB_HOST', 'mysql');
     }
 
-    public static function mysqlPort(): int
+    public static function dbPort(): int
     {
         $port = (int) self::env('DB_PORT', '3306');
 
         return $port > 0 ? $port : 3306;
     }
 
-    public static function mysqlDatabase(): string
+    public static function dbName(): string
     {
         return self::env('DB_NAME', 'crud_pessoas');
     }
 
-    public static function mysqlUser(): string
+    public static function dbUser(): string
     {
         return self::env('DB_USER', 'crud_user');
     }
 
-    public static function mysqlPassword(): string
+    public static function dbPassword(): string
     {
         $password = getenv('DB_PASS');
 
         return is_string($password) ? $password : '';
+    }
+
+    /**
+     * Parâmetros de conexão lidos do ambiente, entregues ao DatabaseDriverFactory.
+     *
+     * @return array{path: string, host: string, port: int, database: string, user: string, password: string}
+     */
+    public static function dbParams(): array
+    {
+        return [
+            'path' => self::dbPath(),
+            'host' => self::dbHost(),
+            'port' => self::dbPort(),
+            'database' => self::dbName(),
+            'user' => self::dbUser(),
+            'password' => self::dbPassword(),
+        ];
     }
 
     /**

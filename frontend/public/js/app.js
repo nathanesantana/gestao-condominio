@@ -1,9 +1,9 @@
 import { ApiError, pessoasApi } from './api.js';
+import { PADRAO_POR_PAGINA, criarSincronizadorUrl } from './paginacaoUrl.js';
 import { validarPessoa } from './validador.js';
 import * as ui from './ui.js';
 
-const OPCOES_POR_PAGINA = [5, 10, 20, 50];
-const PADRAO_POR_PAGINA = 10;
+const urlPaginacao = criarSincronizadorUrl();
 
 /**
  * Trava de envio: a validação roda no cliente, mas o envio é assíncrono,
@@ -14,35 +14,6 @@ const PADRAO_POR_PAGINA = 10;
 let enviando = false;
 let paginaAtual = 1;
 let porPagina = PADRAO_POR_PAGINA;
-
-function lerEstadoPaginacaoDaUrl() {
-  const params = new URLSearchParams(window.location.search);
-  const paginaUrl = Number(params.get('pagina'));
-  const porPaginaUrl = Number(params.get('por_pagina'));
-
-  paginaAtual = Number.isInteger(paginaUrl) && paginaUrl > 0 ? paginaUrl : 1;
-  porPagina = OPCOES_POR_PAGINA.includes(porPaginaUrl) ? porPaginaUrl : PADRAO_POR_PAGINA;
-}
-
-function sincronizarUrl() {
-  const params = new URLSearchParams();
-
-  if (paginaAtual > 1) {
-    params.set('pagina', String(paginaAtual));
-  }
-
-  if (porPagina !== PADRAO_POR_PAGINA) {
-    params.set('por_pagina', String(porPagina));
-  }
-
-  const query = params.toString();
-  const destino = `${window.location.pathname}${query ? `?${query}` : ''}`;
-  const atual = `${window.location.pathname}${window.location.search}`;
-
-  if (atual !== destino) {
-    window.history.replaceState(null, '', destino);
-  }
-}
 
 function tratarErro(erro, mensagemPadrao) {
   if (erro instanceof ApiError) {
@@ -63,7 +34,7 @@ async function carregarPessoas() {
     const { data, meta } = await pessoasApi.listar({ pagina: paginaAtual, porPagina });
     paginaAtual = meta.pagina;
     porPagina = meta.por_pagina;
-    sincronizarUrl();
+    urlPaginacao.escrever({ pagina: paginaAtual, porPagina });
 
     ui.renderizarTabela(data, { aoEditar: iniciarEdicao, aoRemover: excluirPessoa }, meta.total);
     ui.renderizarPaginacao(meta, data.length);
@@ -166,7 +137,7 @@ async function excluirPessoa(pessoa) {
 }
 
 function iniciar() {
-  lerEstadoPaginacaoDaUrl();
+  ({ pagina: paginaAtual, porPagina } = urlPaginacao.ler());
 
   ui.aoSubmeter(salvar);
   ui.aoCancelarEdicao(() => {

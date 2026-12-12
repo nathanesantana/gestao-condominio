@@ -7,16 +7,11 @@ namespace App\Repository;
 use App\Domain\Pessoa;
 
 /**
- * Contrato de persistência. O serviço depende desta abstração,
- * permitindo trocar SQLite por MySQL sem alterar as regras de negócio.
+ * Contrato de persistência. O serviço depende desta abstração (DIP),
+ * expondo apenas as operações realmente consumidas pela aplicação (ISP).
  */
 interface PessoaRepository
 {
-    /**
-     * @return Pessoa[]
-     */
-    public function todos(): array;
-
     /**
      * @return Pessoa[]
      */

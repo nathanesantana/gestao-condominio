@@ -4,21 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Exception\CpfConflictException;
 use App\Exception\HttpException;
+use App\Exception\IntegrityConflictException;
 use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
-use App\Service\PessoaService;
-use PDOException;
 use Throwable;
 
 /**
  * Traduz exceções em respostas HTTP.
- * É o único lugar que conhece o formato JSON de erro: as exceções de negócio
- * (NotFoundException, ValidationException) carregam apenas dados semânticos e
- * não sabem qual status HTTP lhes corresponde. Também é aqui que a recusa do
- * banco (SQLSTATE 23000) vira 409 — e só vira cpf_conflict quando a restrição
- * violada é realmente a do CPF.
+ * É o único lugar que conhece o formato JSON de erro: as exceções de domínio
+ * (NotFoundException, ValidationException, CpfConflictException,
+ * IntegrityConflictException) carregam apenas dados semânticos e não conhecem
+ * status HTTP nem detalhes de banco de dados (PDO).
  */
 final class ErrorHandler
 {
@@ -32,7 +31,11 @@ final class ErrorHandler
             return $this->notFoundResponse($exception);
         }
 
-        if ($exception instanceof PDOException && $this->isIntegrityViolation($exception)) {
+        if ($exception instanceof CpfConflictException) {
+            return $this->cpfConflictResponse($exception);
+        }
+
+        if ($exception instanceof IntegrityConflictException) {
             return $this->integrityResponse($exception);
         }
 
@@ -75,6 +78,30 @@ final class ErrorHandler
         ], 404);
     }
 
+    private function cpfConflictResponse(CpfConflictException $exception): Response
+    {
+        return Response::json([
+            'error' => [
+                'code' => 'cpf_conflict',
+                'message' => $exception->getMessage(),
+                'fields' => ['cpf' => $exception->getMessage()],
+            ],
+        ], 409);
+    }
+
+    private function integrityResponse(IntegrityConflictException $exception): Response
+    {
+        $detalhe = $exception->getPrevious()?->getMessage() ?? $exception->getMessage();
+        error_log(sprintf('[api] integridade: %s', $detalhe));
+
+        return Response::json([
+            'error' => [
+                'code' => 'integrity_conflict',
+                'message' => $exception->getMessage(),
+            ],
+        ], 409);
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -84,56 +111,6 @@ final class ErrorHandler
             'code' => $exception->errorCode(),
             'message' => $exception->getMessage(),
         ];
-    }
-
-    /**
-     * SQLSTATE 23000 cobre qualquer violação de integridade (UNIQUE, NOT NULL,
-     * FOREIGN KEY, CHECK). Só a UNIQUE de cpf tem tradução específica; as
-     * demais recebem uma mensagem genérica, em vez de culpar o CPF.
-     */
-    private function isIntegrityViolation(PDOException $exception): bool
-    {
-        return (string) $exception->getCode() === '23000';
-    }
-
-    private function integrityResponse(PDOException $exception): Response
-    {
-        if ($this->isCpfUniqueViolation($exception)) {
-            return $this->cpfConflictResponse();
-        }
-
-        error_log(sprintf('[api] integridade: %s', $exception->getMessage()));
-
-        return Response::json([
-            'error' => [
-                'code' => 'integrity_conflict',
-                'message' => 'A operação viola uma restrição de integridade do banco de dados.',
-            ],
-        ], 409);
-    }
-
-    /**
-     * A restrição UNIQUE falando: o CPF chegou duas vezes ao banco.
-     * O serviço já barra o caso comum com 422; este ramo cobre a corrida
-     * entre a consulta de CPF e o INSERT.
-     */
-    private function isCpfUniqueViolation(PDOException $exception): bool
-    {
-        $mensagem = strtolower($exception->getMessage());
-
-        return str_contains($mensagem, 'cpf')
-            && (str_contains($mensagem, 'unique') || str_contains($mensagem, 'duplicate'));
-    }
-
-    private function cpfConflictResponse(): Response
-    {
-        return Response::json([
-            'error' => [
-                'code' => 'cpf_conflict',
-                'message' => PessoaService::MENSAGEM_CPF_DUPLICADO,
-                'fields' => ['cpf' => PessoaService::MENSAGEM_CPF_DUPLICADO],
-            ],
-        ], 409);
     }
 
     /**

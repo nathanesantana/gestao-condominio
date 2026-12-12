@@ -24,7 +24,7 @@ function testeServico(): int
     $casos = 0;
     [$repositorio, $servico] = servicoDeTeste();
 
-    afirmarIgual([], $servico->listar(), 'lista vazia quando não há ninguém');
+    afirmarIgual([], $servico->listarPaginado()->itens(), 'lista vazia quando não há ninguém');
     $casos++;
 
     $maria = $servico->criar(dadosValidos());
@@ -34,7 +34,7 @@ function testeServico(): int
         'criar grava e devolve a pessoa com id e CPF normalizados',
     );
     $casos++;
-    afirmarIgual(1, count($servico->listar()), 'e a pessoa passa a aparecer na lista');
+    afirmarIgual(1, $servico->listarPaginado()->total(), 'e a pessoa passa a aparecer na lista');
     $casos++;
 
     $duplicada = capturar(static fn () => $servico->criar(dadosValidos(['nome' => 'Outra Pessoa'])));
@@ -46,7 +46,7 @@ function testeServico(): int
         'com a mensagem no campo cpf',
     );
     $casos++;
-    afirmarIgual(1, count($servico->listar()), 'e nada é gravado na tentativa repetida');
+    afirmarIgual(1, $servico->listarPaginado()->total(), 'e nada é gravado na tentativa repetida');
     $casos++;
 
     // O CPF repetido é um erro do campo cpf; os outros campos errados não
@@ -127,7 +127,7 @@ function testeServico(): int
     afirmar('remover id ausente vira NotFoundException', $removerAusente instanceof NotFoundException);
     $casos++;
     $servico->remover(1);
-    afirmarIgual(1, count($servico->listar()), 'remover tira a pessoa da coleção');
+    afirmarIgual(1, $servico->listarPaginado()->total(), 'remover tira a pessoa da coleção');
     $casos++;
 
     // Paginação: coleção vazia, fatiamento, limites e ajuste de página além do total.

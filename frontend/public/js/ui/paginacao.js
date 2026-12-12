@@ -8,9 +8,19 @@ let manipuladores = {
   aoMudarPagina: () => {},
   aoMudarPorPagina: () => {},
 };
+const elementosVinculados = new WeakSet();
 
 function elemento(seletor) {
   return document.querySelector(seletor);
+}
+
+function vincularUmaVez(no, evento, handler) {
+  if (!no || elementosVinculados.has(no)) {
+    return;
+  }
+
+  no.addEventListener(evento, handler);
+  elementosVinculados.add(no);
 }
 
 /**
@@ -53,19 +63,19 @@ export function configurarPaginacao({ aoMudarPagina, aoMudarPorPagina } = {}) {
     aoMudarPorPagina: aoMudarPorPagina ?? (() => {}),
   };
 
-  elemento('#botao-pagina-anterior')?.addEventListener('click', () => {
+  vincularUmaVez(elemento('#botao-pagina-anterior'), 'click', () => {
     if (estadoAtual?.tem_anterior) {
       manipuladores.aoMudarPagina(estadoAtual.pagina - 1);
     }
   });
 
-  elemento('#botao-pagina-proxima')?.addEventListener('click', () => {
+  vincularUmaVez(elemento('#botao-pagina-proxima'), 'click', () => {
     if (estadoAtual?.tem_proxima) {
       manipuladores.aoMudarPagina(estadoAtual.pagina + 1);
     }
   });
 
-  elemento('#por-pagina')?.addEventListener('change', (evento) => {
+  vincularUmaVez(elemento('#por-pagina'), 'change', (evento) => {
     const novoLimite = Number(evento.target.value);
 
     if (Number.isInteger(novoLimite) && novoLimite > 0) {

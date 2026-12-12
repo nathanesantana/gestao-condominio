@@ -88,22 +88,14 @@ export function criarPessoasApi({
         por_pagina: String(porPagina),
       });
       const payload = await request(`/pessoas?${parametros.toString()}`);
-      const itens = Array.isArray(payload.data) ? payload.data : [];
-      const total = payload.meta?.total ?? itens.length;
-      const paginaAtual = payload.meta?.pagina ?? pagina;
-      const limite = payload.meta?.por_pagina ?? porPagina;
-      const totalPaginas = payload.meta?.total_paginas ?? Math.max(1, Math.ceil(total / limite));
+
+      if (!Array.isArray(payload.data) || !payload.meta || typeof payload.meta !== 'object') {
+        throw new ApiError('Resposta inesperada do servidor: formato de paginação inválido.', 200);
+      }
 
       return {
-        data: itens,
-        meta: {
-          total,
-          pagina: paginaAtual,
-          por_pagina: limite,
-          total_paginas: totalPaginas,
-          tem_anterior: payload.meta?.tem_anterior ?? paginaAtual > 1,
-          tem_proxima: payload.meta?.tem_proxima ?? paginaAtual < totalPaginas,
-        },
+        data: payload.data,
+        meta: payload.meta,
       };
     },
 

@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Database\SqlDialect;
+use App\Database\SqliteDialect;
 use App\Domain\Cpf;
 use App\Domain\Pessoa;
+use App\Exception\CpfConflictException;
+use App\Exception\IntegrityConflictException;
 use PDO;
+use PDOException;
 
 final class PdoPessoaRepository implements PessoaRepository
 {
     private const COLUMNS = 'id, nome, cpf, rg, nome_genitora';
 
-    public function __construct(private readonly PDO $pdo)
-    {
-    }
-
-    public function todos(): array
-    {
-        $statement = $this->pdo->query(
-            'SELECT ' . self::COLUMNS . ' FROM pessoas ORDER BY nome COLLATE NOCASE, id',
-        );
-
-        return array_map([$this, 'hydrate'], $statement->fetchAll());
+    public function __construct(
+        private readonly PDO $pdo,
+        private readonly SqlDialect $dialect = new SqliteDialect(),
+    ) {
     }
 
     public function paginar(int $limite, int $deslocamento): array
     {
         $statement = $this->pdo->prepare(
-            'SELECT ' . self::COLUMNS . ' FROM pessoas ORDER BY nome COLLATE NOCASE, id LIMIT :limite OFFSET :deslocamento',
+            'SELECT ' . self::COLUMNS
+            . ' FROM pessoas ORDER BY ' . $this->dialect->orderByNome()
+            . ' LIMIT :limite OFFSET :deslocamento',
         );
         $statement->bindValue(':limite', $limite, PDO::PARAM_INT);
         $statement->bindValue(':deslocamento', $deslocamento, PDO::PARAM_INT);
@@ -66,7 +66,11 @@ final class PdoPessoaRepository implements PessoaRepository
             'INSERT INTO pessoas (nome, cpf, rg, nome_genitora) VALUES (:nome, :cpf, :rg, :nome_genitora)',
         );
 
-        $statement->execute($this->toParameters($pessoa));
+        try {
+            $statement->execute($this->toParameters($pessoa));
+        } catch (PDOException $exception) {
+            $this->traduzirErroDePersistencia($exception);
+        }
 
         return $pessoa->comId((int) $this->pdo->lastInsertId());
     }
@@ -79,11 +83,15 @@ final class PdoPessoaRepository implements PessoaRepository
                     cpf = :cpf,
                     rg = :rg,
                     nome_genitora = :nome_genitora,
-                    atualizado_em = strftime(\'%Y-%m-%dT%H:%M:%SZ\', \'now\')
+                    atualizado_em = ' . $this->dialect->currentTimestampSql() . '
               WHERE id = :id',
         );
 
-        $statement->execute($this->toParameters($pessoa) + ['id' => $pessoa->id()]);
+        try {
+            $statement->execute($this->toParameters($pessoa) + ['id' => $pessoa->id()]);
+        } catch (PDOException $exception) {
+            $this->traduzirErroDePersistencia($exception);
+        }
 
         return $statement->rowCount() > 0;
     }
@@ -94,6 +102,19 @@ final class PdoPessoaRepository implements PessoaRepository
         $statement->execute(['id' => $id]);
 
         return $statement->rowCount() > 0;
+    }
+
+    private function traduzirErroDePersistencia(PDOException $exception): never
+    {
+        if ($this->dialect->isCpfUniqueViolation($exception)) {
+            throw new CpfConflictException(previous: $exception);
+        }
+
+        if ($this->dialect->isIntegrityViolation($exception)) {
+            throw new IntegrityConflictException(previous: $exception);
+        }
+
+        throw $exception;
     }
 
     /**

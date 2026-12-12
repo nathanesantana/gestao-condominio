@@ -2,9 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Database\DatabaseDriver;
+use App\Database\DatabaseDriverFactory;
+use App\Database\MysqlDialect;
+use App\Database\MysqlDriver;
+use App\Database\SqlDialect;
+use App\Database\SqliteDialect;
+use App\Database\SqliteDriver;
 use App\Domain\Cpf;
 use App\Domain\Pessoa;
+use App\Exception\CpfConflictException;
 use App\Exception\HttpException;
+use App\Exception\IntegrityConflictException;
 use App\Exception\MethodNotAllowedException;
 use App\Exception\NotFoundException;
 use App\Exception\ValidationException;
@@ -12,7 +21,7 @@ use App\Http\ErrorHandler;
 use App\Repository\PdoPessoaRepository;
 
 /**
- * O tradutor de exceções: status, código, campos e cabeçalho Allow.
+ * O tradutor de exceções, dialetos SQL e registro de drivers.
  * Estes casos fixam o contrato JSON de erro que o frontend consome.
  */
 function testeErros(): int
@@ -61,19 +70,19 @@ function testeErros(): int
     $conflito = null;
 
     try {
-        (new PdoPessoaRepository($pdo = bancoEmMemoria()))
+        (new PdoPessoaRepository($pdo = bancoEmMemoria(), new SqliteDialect()))
             ->criar(new Pessoa(null, 'Maria da Silva', new Cpf('11144477735'), 'MG-1234', 'Ana Lima'));
-        (new PdoPessoaRepository($pdo))
+        (new PdoPessoaRepository($pdo, new SqliteDialect()))
             ->criar(new Pessoa(null, 'Outra Pessoa', new Cpf('11144477735'), 'MG-1', 'Ana'));
         afirmar('o UNIQUE do schema deveria recusar o CPF repetido', false);
-    } catch (PDOException $recusado) {
+    } catch (CpfConflictException $recusado) {
         $conflito = $handler->toResponse($recusado);
     }
 
     afirmarIgual(
         [409, 'cpf_conflict'],
         [$conflito?->status, $conflito?->body['error']['code'] ?? ''],
-        'CPF que o banco recusou responde 409',
+        'CPF que o banco recusou vira CpfConflictException e responde 409',
     );
     $casos++;
     afirmarIgual(
@@ -89,37 +98,38 @@ function testeErros(): int
     );
     $casos++;
 
-    $conflitoMysql = $handler->toResponse(
-        new PDOException(
-            "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '11144477735' for key 'pessoas.uk_pessoas_cpf'",
-            23000,
-        ),
+    // Dialeto MySQL reconhece Duplicate entry na chave uk_pessoas_cpf sem acoplar ErrorHandler ao PDO.
+    $mysqlDialect = new MysqlDialect();
+    $erroMysql = new PDOException(
+        "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '11144477735' for key 'pessoas.uk_pessoas_cpf'",
+        23000,
     );
-    afirmarIgual(
-        [409, 'cpf_conflict', ['cpf' => 'Já existe uma pessoa cadastrada com este CPF.']],
-        [
-            $conflitoMysql->status,
-            $conflitoMysql->body['error']['code'] ?? '',
-            $conflitoMysql->body['error']['fields'] ?? [],
-        ],
-        'erro Duplicate entry do MySQL na chave uk_pessoas_cpf também vira 409 cpf_conflict',
+    afirmar(
+        'MysqlDialect identifica violação de unicidade de CPF',
+        $mysqlDialect->isCpfUniqueViolation($erroMysql),
+    );
+    $casos++;
+    afirmar(
+        'MysqlDialect não classifica NOT NULL como violação de CPF',
+        !$mysqlDialect->isCpfUniqueViolation(new PDOException("Column 'nome' cannot be null", 23000)),
     );
     $casos++;
 
-    // SQLSTATE 23000 é qualquer violação de integridade; só a UNIQUE de cpf
-    // pode ser traduzida como cpf_conflict.
+    // Violação de integridade genérica (ex.: NOT NULL) vira IntegrityConflictException -> 409 genérico.
     $arquivoIntegridade = sys_get_temp_dir() . '/crud-pessoas-integridade.log';
     @unlink($arquivoIntegridade);
     $logAnteriorIntegridade = ini_set('error_log', $arquivoIntegridade);
     $outraIntegridade = $handler->toResponse(
-        new PDOException('NOT NULL constraint failed: pessoas.nome', 23000),
+        new IntegrityConflictException(
+            previous: new PDOException('NOT NULL constraint failed: pessoas.nome', 23000),
+        ),
     );
     ini_set('error_log', $logAnteriorIntegridade === false ? '' : $logAnteriorIntegridade);
 
     afirmarIgual(
         [409, 'integrity_conflict'],
         [$outraIntegridade->status, $outraIntegridade->body['error']['code'] ?? ''],
-        '23000 que não é CPF responde 409 genérico',
+        'IntegrityConflictException responde 409 genérico',
     );
     $casos++;
     afirmar(
@@ -128,6 +138,36 @@ function testeErros(): int
     );
     $casos++;
     @unlink($arquivoIntegridade);
+
+    // Registro de drivers (OCP): resolve sqlite/mysql, aceita registro externo e falha para desconhecido.
+    $factory = DatabaseDriverFactory::default();
+    afirmar(
+        'DatabaseDriverFactory resolve SqliteDriver',
+        $factory->create('sqlite', ['path' => ':memory:']) instanceof SqliteDriver,
+    );
+    $casos++;
+    afirmar(
+        'DatabaseDriverFactory resolve MysqlDriver',
+        $factory->create('mysql', ['host' => 'localhost', 'port' => 3306, 'database' => 'app', 'user' => 'u', 'password' => 'p']) instanceof MysqlDriver,
+    );
+    $casos++;
+    $driverDesconhecido = capturar(static fn (): DatabaseDriver => $factory->create('oracle', []));
+    afirmar(
+        'driver desconhecido falha cedo com InvalidArgumentException',
+        $driverDesconhecido instanceof InvalidArgumentException,
+    );
+    $casos++;
+
+    $factory->register('custom', static fn (): DatabaseDriver => new class () implements DatabaseDriver {
+        public function connect(): PDO { return bancoEmMemoria(); }
+        public function dialect(): SqlDialect { return new SqliteDialect(); }
+        public function schemaFile(): string { return 'schema.sql'; }
+        public function prepareEnvironment(): void {}
+        public function maxConnectionAttempts(): int { return 1; }
+        public function description(): string { return 'custom'; }
+    });
+    afirmarIgual('custom', $factory->create('custom', [])->description(), 'aceita registrar novo driver sem alterar a fábrica');
+    $casos++;
 
     $arquivoDeLog = sys_get_temp_dir() . '/crud-pessoas-erro.log';
     @unlink($arquivoDeLog);

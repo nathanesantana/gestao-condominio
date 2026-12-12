@@ -4,27 +4,16 @@ declare(strict_types=1);
 
 namespace App\Database;
 
-use App\Config\Config;
 use PDO;
 
+/**
+ * Fábrica pura de conexões PDO.
+ * Não lê variáveis de ambiente nem conhece Config (DIP): os parâmetros entram
+ * explicitamente pelos drivers.
+ */
 final class Connection
 {
-    public static function fromConfig(): PDO
-    {
-        if (Config::dbDriver() === 'mysql') {
-            return self::createMysql(
-                Config::mysqlHost(),
-                Config::mysqlPort(),
-                Config::mysqlDatabase(),
-                Config::mysqlUser(),
-                Config::mysqlPassword(),
-            );
-        }
-
-        return self::create(Config::dbPath());
-    }
-
-    public static function create(string $dbPath): PDO
+    public static function sqlite(string $dbPath): PDO
     {
         $pdo = new PDO('sqlite:' . $dbPath, null, null, [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -38,7 +27,7 @@ final class Connection
         return $pdo;
     }
 
-    public static function createMysql(
+    public static function mysql(
         string $host,
         int $port,
         string $database,

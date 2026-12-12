@@ -3,77 +3,67 @@
 declare(strict_types=1);
 
 use App\Config\Config;
-use App\Database\Connection;
+use App\Database\DatabaseDriverFactory;
 
 require dirname(__DIR__) . '/src/autoload.php';
 
-$driver = Config::dbDriver();
+try {
+    $driver = DatabaseDriverFactory::default()->create(Config::dbDriver(), Config::dbParams());
+    $driver->prepareEnvironment();
+} catch (Throwable $erro) {
+    fwrite(STDERR, sprintf("[init-db] Falha ao preparar driver: %s%s", $erro->getMessage(), PHP_EOL));
+    exit(1);
+}
 
-if ($driver === 'mysql') {
-    $schemaPath = dirname(__DIR__) . '/database/schema.mysql.sql';
-    $schema = file_get_contents($schemaPath);
+$schemaPath = dirname(__DIR__) . '/database/' . $driver->schemaFile();
+$schema = file_get_contents($schemaPath);
 
-    if ($schema === false) {
-        fwrite(STDERR, "[init-db] Arquivo database/schema.mysql.sql não encontrado." . PHP_EOL);
-        exit(1);
-    }
+if ($schema === false) {
+    fwrite(STDERR, sprintf("[init-db] Arquivo database/%s não encontrado.%s", $driver->schemaFile(), PHP_EOL));
+    exit(1);
+}
 
-    $tentativas = 20;
-    $pdo = null;
-    $ultimoErro = null;
+$tentativas = max(1, $driver->maxConnectionAttempts());
+$pdo = null;
+$ultimoErro = null;
 
-    for ($tentativa = 1; $tentativa <= $tentativas; $tentativa++) {
-        try {
-            $pdo = Connection::fromConfig();
-            break;
-        } catch (PDOException $erro) {
-            $ultimoErro = $erro;
+for ($tentativa = 1; $tentativa <= $tentativas; $tentativa++) {
+    try {
+        $pdo = $driver->connect();
+        break;
+    } catch (PDOException $erro) {
+        $ultimoErro = $erro;
+
+        if ($tentativa < $tentativas) {
             fwrite(
                 STDERR,
-                sprintf("[init-db] Aguardando MySQL (%d/%d): %s%s", $tentativa, $tentativas, $erro->getMessage(), PHP_EOL),
+                sprintf(
+                    "[init-db] Aguardando %s (%d/%d): %s%s",
+                    $driver->description(),
+                    $tentativa,
+                    $tentativas,
+                    $erro->getMessage(),
+                    PHP_EOL,
+                ),
             );
             sleep(1);
         }
     }
+}
 
-    if ($pdo === null) {
-        fwrite(
-            STDERR,
-            sprintf("[init-db] Não foi possível conectar ao MySQL: %s%s", $ultimoErro?->getMessage() ?? 'erro desconhecido', PHP_EOL),
-        );
-        exit(1);
-    }
-
-    $pdo->exec($schema);
-
+if ($pdo === null) {
     fwrite(
-        STDOUT,
+        STDERR,
         sprintf(
-            "[init-db] Banco MySQL pronto em %s:%d/%s%s",
-            Config::mysqlHost(),
-            Config::mysqlPort(),
-            Config::mysqlDatabase(),
+            "[init-db] Não foi possível conectar a %s: %s%s",
+            $driver->description(),
+            $ultimoErro?->getMessage() ?? 'erro desconhecido',
             PHP_EOL,
         ),
     );
-    exit(0);
-}
-
-$dbPath = Config::dbPath();
-$dbDir = dirname($dbPath);
-
-if (!is_dir($dbDir) && !mkdir($dbDir, 0775, true) && !is_dir($dbDir)) {
-    fwrite(STDERR, sprintf("[init-db] Não foi possível criar o diretório: %s%s", $dbDir, PHP_EOL));
     exit(1);
 }
 
-$schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
+$pdo->exec($schema);
 
-if ($schema === false) {
-    fwrite(STDERR, "[init-db] Arquivo database/schema.sql não encontrado." . PHP_EOL);
-    exit(1);
-}
-
-Connection::create($dbPath)->exec($schema);
-
-fwrite(STDOUT, sprintf("[init-db] Banco SQLite pronto em %s%s", $dbPath, PHP_EOL));
+fwrite(STDOUT, sprintf("[init-db] Banco %s pronto%s", $driver->description(), PHP_EOL));

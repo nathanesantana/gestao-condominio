@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Domain\Cpf;
 use App\Domain\Pessoa;
+use App\Exception\CpfConflictException;
 use App\Repository\PessoaRepository;
 
 /**
@@ -12,14 +13,13 @@ use App\Repository\PessoaRepository;
  *
  * $onde entra no prefixo de cada asserção porque um dublê que mente sozinho
  * não prova nada: quando um caso falha, a mensagem diz qual lado quebrou.
- * O contrato é o da interface, não o do SQLite — por isso nada aqui fala de
- * INSERT, lastInsertId ou rowCount.
+ * O contrato é o da interface e do domínio — nada aqui menciona PDO ou SQL.
  */
 function contrato(PessoaRepository $repositorio, string $onde): int
 {
     $casos = 0;
 
-    afirmarIgual([], $repositorio->todos(), "[$onde] a coleção começa vazia");
+    afirmarIgual([], $repositorio->paginar(10, 0), "[$onde] a coleção começa vazia");
     $casos++;
     afirmarIgual(0, $repositorio->contar(), "[$onde] contar começa em zero");
     $casos++;
@@ -57,13 +57,14 @@ function contrato(PessoaRepository $repositorio, string $onde): int
     $repositorio->criar(new Pessoa(null, 'Zeca Prado', new Cpf('52998224725'), 'SP-1', 'Rita Prado'));
     $repositorio->criar(new Pessoa(null, 'ana Clara', new Cpf('12345678909'), 'RJ-2', 'Bia Clara'));
 
+    $todas = $repositorio->paginar(10, 0);
     afirmarIgual(
         ['ana Clara', 'Maria da Silva', 'Zeca Prado'],
-        array_map(static fn (Pessoa $pessoa): string => $pessoa->nome(), $repositorio->todos()),
-        "[$onde] todos ordena por nome sem diferenciar maiúsculas",
+        array_map(static fn (Pessoa $pessoa): string => $pessoa->nome(), $todas),
+        "[$onde] paginar ordena por nome sem diferenciar maiúsculas",
     );
     $casos++;
-    afirmar("[$onde] todos devolve Pessoa, não array", $repositorio->todos()[0] instanceof Pessoa);
+    afirmar("[$onde] paginar devolve Pessoa, não array", $todas[0] instanceof Pessoa);
     $casos++;
 
     afirmarIgual(3, $repositorio->contar(), "[$onde] contar devolve o total de registros");
@@ -97,7 +98,7 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         new Pessoa(99, 'Fantasma', new Cpf('39053344705'), 'X-1', 'Y'),
     ), "[$onde] atualizar de id ausente devolve false");
     $casos++;
-    afirmarIgual(3, count($repositorio->todos()), "[$onde] e atualizar de id ausente não cria ninguém");
+    afirmarIgual(3, $repositorio->contar(), "[$onde] e atualizar de id ausente não cria ninguém");
     $casos++;
 
     afirmarIgual(true, $repositorio->remover((int) $maria->id()), "[$onde] remover de id existente devolve true");
@@ -111,8 +112,8 @@ function contrato(PessoaRepository $repositorio, string $onde): int
         new Pessoa(null, 'Outra Maria', new Cpf('52998224725'), 'MG-9', 'Ana Lima'),
     ));
     afirmar(
-        "[$onde] criar com CPF repetido recusa em vez de sobrescrever",
-        $erro instanceof PDOException,
+        "[$onde] criar com CPF repetido lança CpfConflictException",
+        $erro instanceof CpfConflictException,
         'recebi ' . $erro::class,
     );
     $casos++;

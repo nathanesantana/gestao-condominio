@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Domain\Cpf;
+use App\Domain\PaginaDePessoas;
+use App\Domain\Pessoa;
 use App\Exception\HttpException;
+use App\Http\PessoaPresenter;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
@@ -84,6 +88,39 @@ function testeRotas(): int
     afirmarIgual('5', $comQuery->query('por_pagina'), 'lê parâmetro por_pagina da query string');
     $casos++;
     afirmarIgual('padrao', $comQuery->query('inexistente', 'padrao'), 'devolve padrão quando parâmetro não existe');
+    $casos++;
+    afirmarIgual(2, $comQuery->queryInt('pagina', 1), 'queryInt lê inteiro positivo válido');
+    $casos++;
+    afirmarIgual(10, $comQuery->queryInt('inexistente', 10), 'queryInt devolve padrão quando ausente');
+    $casos++;
+
+    $queryInvalida = pedidoDeTeste('GET', '/pessoas?pagina=abc&por_pagina=0');
+    afirmarIgual(1, $queryInvalida->queryInt('pagina', 1), 'queryInt ignora texto não numérico');
+    $casos++;
+    afirmarIgual(10, $queryInvalida->queryInt('por_pagina', 10), 'queryInt ignora zero');
+    $casos++;
+
+    $apresentado = PessoaPresenter::paginated(new PaginaDePessoas(
+        [new Pessoa(1, 'Maria da Silva', new Cpf('111.444.777-35'), 'MG-1', 'Ana')],
+        12,
+        2,
+        5,
+        3,
+    ));
+    afirmarIgual(
+        [
+            'total' => 12,
+            'pagina' => 2,
+            'por_pagina' => 5,
+            'total_paginas' => 3,
+            'tem_anterior' => true,
+            'tem_proxima' => true,
+        ],
+        $apresentado['meta'],
+        'PessoaPresenter::paginated centraliza o formato JSON de meta',
+    );
+    $casos++;
+    afirmarIgual('11144477735', $apresentado['data'][0]['cpf'], 'PessoaPresenter::paginated serializa os itens em data');
     $casos++;
 
     unset($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI'], $_SERVER['CONTENT_TYPE']);

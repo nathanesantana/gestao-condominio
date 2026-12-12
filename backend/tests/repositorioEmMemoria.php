@@ -5,17 +5,15 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/src/autoload.php';
 
 use App\Domain\Pessoa;
+use App\Exception\CpfConflictException;
 use App\Repository\PessoaRepository;
 
 /**
  * A segunda implementação de PessoaRepository: a mesma coleção, sem SQL.
  *
- * Vive junto dos testes porque é um dublê, e existe para provar que as seis
- * promessas da interface não dependem do banco (cap. 9, LSP). As duas coisas
- * que copiamos do SQLite são as que a interface já promete: todos() ordena por
- * nome sem diferenciar maiúsculas (id como desempate) e cpf é único. Sem isso
- * o dublê seria mais permissivo que o original, e um dublê permissivo esconde
- * falha em vez de revelar.
+ * Vive junto dos testes porque é um dublê, e existe para provar que as promessas
+ * da interface não dependem do banco (LSP): paginar() ordena por nome sem
+ * diferenciar maiúsculas (id como desempate) e CPF repetido lança CpfConflictException.
  */
 final class PessoaRepositoryEmMemoria implements PessoaRepository
 {
@@ -24,22 +22,9 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
 
     private int $proximoId = 1;
 
-    public function todos(): array
-    {
-        $pessoas = array_values($this->pessoas);
-
-        usort($pessoas, static function (Pessoa $a, Pessoa $b): int {
-            $porNome = strcasecmp($a->nome(), $b->nome());
-
-            return $porNome !== 0 ? $porNome : (int) $a->id() <=> (int) $b->id();
-        });
-
-        return $pessoas;
-    }
-
     public function paginar(int $limite, int $deslocamento): array
     {
-        return array_slice($this->todos(), $deslocamento, $limite);
+        return array_slice($this->ordenadas(), $deslocamento, $limite);
     }
 
     public function contar(): int
@@ -99,15 +84,27 @@ final class PessoaRepositoryEmMemoria implements PessoaRepository
     }
 
     /**
-     * A única promessa que não vem da interface, e sim do esquema: cpf UNIQUE.
-     * Lança o mesmo tipo de erro do PDO para que o contrato valha nos dois.
+     * @return Pessoa[]
      */
+    private function ordenadas(): array
+    {
+        $pessoas = array_values($this->pessoas);
+
+        usort($pessoas, static function (Pessoa $a, Pessoa $b): int {
+            $porNome = strcasecmp($a->nome(), $b->nome());
+
+            return $porNome !== 0 ? $porNome : (int) $a->id() <=> (int) $b->id();
+        });
+
+        return $pessoas;
+    }
+
     private function recusarCpfRepetido(string $cpf, int $ignorarId = 0): void
     {
         $existente = $this->buscarPorCpf($cpf);
 
         if ($existente !== null && (int) $existente->id() !== $ignorarId) {
-            throw new PDOException('UNIQUE constraint failed: pessoas.cpf', 23000);
+            throw new CpfConflictException();
         }
     }
 }

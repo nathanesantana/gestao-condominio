@@ -58,8 +58,8 @@ export async function testeApi() {
   casos += 1;
 
   const listaSemMeta = apiCom(async () => resposta({ data: [{ id: 1, nome: 'Maria' }] }));
-  const padrao = await listaSemMeta.listar();
-  afirmarIgual(1, padrao.meta.total, 'listar calcula meta padrão quando ausente');
+  const semMeta = await capturar(() => listaSemMeta.listar());
+  afirmar('listar rejeita payload sem meta com ApiError', semMeta instanceof ApiError);
   casos += 1;
 
   const detalhe = apiCom(async () => resposta({ data: { id: 7, nome: 'Ana' } }));

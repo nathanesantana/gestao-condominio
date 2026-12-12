@@ -4,6 +4,11 @@ import {
   ocultarPaginacao,
   renderizarPaginacao,
 } from '../../public/js/ui/paginacao.js';
+import {
+  criarSincronizadorUrl,
+  lerEstadoPaginacao,
+  montarUrlPaginacao,
+} from '../../public/js/paginacaoUrl.js';
 import { afirmar, afirmarIgual } from '../assertivas.js';
 
 function criarElemento(tag) {
@@ -151,7 +156,65 @@ export function testePaginacao() {
     ocultarPaginacao();
     afirmar('ocultarPaginacao esconde a barra', barra.hidden === true);
     casos += 1;
+
+    // Reconfigurar sobre os mesmos nós do DOM não deve duplicar disparos.
+    let disparos = 0;
+    configurarPaginacao({
+      aoMudarPagina: () => { disparos += 1; },
+      aoMudarPorPagina: () => {},
+    });
+    renderizarPaginacao({
+      total: 25,
+      pagina: 2,
+      por_pagina: 10,
+      total_paginas: 3,
+      tem_anterior: true,
+      tem_proxima: true,
+    }, 10);
+    botaoProxima.disparar('click');
+    afirmarIgual(1, disparos, 'reconfigurar paginação não duplica listeners');
+    casos += 1;
   });
+
+  // Sincronização de URL desacoplada de window (SRP + DIP).
+  afirmarIgual(
+    { pagina: 3, porPagina: 20 },
+    lerEstadoPaginacao('?pagina=3&por_pagina=20'),
+    'lerEstadoPaginacao lê página e limite válidos da query string',
+  );
+  casos += 1;
+  afirmarIgual(
+    { pagina: 1, porPagina: 10 },
+    lerEstadoPaginacao('?pagina=-2&por_pagina=999'),
+    'lerEstadoPaginacao aplica padrões para valores fora das opções',
+  );
+  casos += 1;
+  afirmarIgual(
+    '/',
+    montarUrlPaginacao('/', { pagina: 1, porPagina: 10 }),
+    'montarUrlPaginacao omite valores padrão da URL',
+  );
+  casos += 1;
+  afirmarIgual(
+    '/?pagina=2&por_pagina=5',
+    montarUrlPaginacao('/', { pagina: 2, porPagina: 5 }),
+    'montarUrlPaginacao serializa valores não padrão na URL',
+  );
+  casos += 1;
+
+  const historico = [];
+  const sincronizador = criarSincronizadorUrl({
+    locationImpl: { pathname: '/', search: '?pagina=2' },
+    historyImpl: { replaceState: (_s, _t, url) => historico.push(url) },
+  });
+  afirmarIgual({ pagina: 2, porPagina: 10 }, sincronizador.ler(), 'sincronizador lê do location injetado');
+  casos += 1;
+  sincronizador.escrever({ pagina: 2, porPagina: 10 });
+  afirmarIgual([], historico, 'sincronizador não chama replaceState quando a URL já está igual');
+  casos += 1;
+  sincronizador.escrever({ pagina: 3, porPagina: 20 });
+  afirmarIgual(['/?pagina=3&por_pagina=20'], historico, 'sincronizador atualiza URL via history injetado');
+  casos += 1;
 
   return casos;
 }
