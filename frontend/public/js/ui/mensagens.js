@@ -1,25 +1,29 @@
 /**
- * Feedback ao usuário (mensagens e estado de carregamento dos campos).
+ * Feedback reutilizável ao usuário para qualquer seção CRUD (OCP / DRY).
  * Consulta o DOM sob demanda: importar este módulo não acessa a página.
  */
 
-let temporizadorMensagem = null;
+export function criarControladorMensagens(seletor) {
+  let temporizador = null;
 
-function areaMensagem() {
-  return document.querySelector('#mensagem');
+  return function exibir(texto, tipo = 'info') {
+    const area = document.querySelector(seletor);
+
+    if (!area) {
+      return;
+    }
+
+    window.clearTimeout(temporizador);
+    area.textContent = texto;
+    area.className = `mensagem mensagem--${tipo}`;
+    area.hidden = false;
+
+    if (tipo === 'sucesso') {
+      temporizador = window.setTimeout(() => {
+        area.hidden = true;
+      }, 5000);
+    }
+  };
 }
 
-export function exibirMensagem(texto, tipo = 'info') {
-  const area = areaMensagem();
-
-  window.clearTimeout(temporizadorMensagem);
-  area.textContent = texto;
-  area.className = `mensagem mensagem--${tipo}`;
-  area.hidden = false;
-
-  if (tipo === 'sucesso') {
-    temporizadorMensagem = window.setTimeout(() => {
-      area.hidden = true;
-    }, 5000);
-  }
-}
+export const exibirMensagem = criarControladorMensagens('#mensagem');

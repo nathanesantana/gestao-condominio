@@ -129,6 +129,52 @@ body {
   color: rgba(255, 255, 255, 0.9);
 }
 
+.topo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.topo-abas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgba(41, 37, 34, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.topo-aba {
+  min-height: 36px;
+  padding: 0.35rem 1rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.topo-aba:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+
+.topo-aba:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.topo-aba--ativa,
+.topo-aba--ativa:hover {
+  background: #FFFFFF;
+  color: var(--cor-primaria-escura);
+  box-shadow: 0 2px 6px rgba(41, 37, 34, 0.16);
+}
+
 .topo-home {
   display: inline-flex;
   align-items: center;
@@ -162,6 +208,13 @@ body {
   max-width: var(--largura-maxima);
   margin: clamp(1.25rem, 3vw, 2rem) auto 2.5rem;
   padding: 0 clamp(0.75rem, 3vw, 1.5rem);
+  display: grid;
+  align-content: start;
+  gap: clamp(1.1rem, 2.5vw, 1.6rem);
+}
+
+.secao-crud {
+  min-width: 0;
   display: grid;
   align-content: start;
   gap: clamp(1.1rem, 2.5vw, 1.6rem);
@@ -256,7 +309,8 @@ body {
   color: var(--cor-texto);
 }
 
-.campo input {
+.campo input,
+.campo select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -274,13 +328,15 @@ body {
   color: #9A8F86;
 }
 
-.campo input:focus {
+.campo input:focus,
+.campo select:focus {
   outline: none;
   border-color: var(--cor-primaria);
   box-shadow: 0 0 0 3px rgba(196, 91, 37, 0.18);
 }
 
-.campo input.campo-invalido {
+.campo input.campo-invalido,
+.campo select.campo-invalido {
   border-color: var(--cor-perigo);
 }
 
@@ -685,6 +741,15 @@ tbody tr:hover {
     gap: 0.95rem;
   }
 
+  .secao-crud {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    gap: 0.95rem;
+  }
+
   .cartao-formulario {
     flex-shrink: 0;
     padding: 1rem 1.4rem;
@@ -698,7 +763,8 @@ tbody tr:hover {
     gap: 0.75rem 1.25rem;
   }
 
-  .cartao-formulario .campo input {
+  .cartao-formulario .campo input,
+  .cartao-formulario .campo select {
     min-height: 40px;
     padding: 0.5rem 0.8rem;
   }
@@ -759,6 +825,32 @@ tbody tr:hover {
 }
 
 @media (max-width: 768px) {
+  .topo-interno {
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+  }
+
+  .topo-marca {
+    flex: 1 1 220px;
+  }
+
+  .topo-acoes {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .topo-abas {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topo-aba {
+    min-height: 40px;
+    width: 100%;
+    padding: 0.4rem 0.75rem;
+  }
+
   body {
     background-attachment: scroll;
     background-position: left bottom;

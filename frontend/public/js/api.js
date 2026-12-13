@@ -20,17 +20,11 @@ async function lerJson(response) {
   }
 }
 
-/**
- * Cria o cliente HTTP da API.
- *
- * `baseUrl` e `fetchImpl` entram por parâmetro para permitir testes
- * sem rede e sem depender de globais (inversão de dependência).
- */
-export function criarMoradoresApi({
+function criarClienteHttp({
   baseUrl = API_BASE_URL,
   fetchImpl = (entrada, opcoes) => globalThis.fetch(entrada, opcoes),
 } = {}) {
-  async function request(path, { method = 'GET', body } = {}) {
+  return async function request(path, { method = 'GET', body } = {}) {
     const options = {
       method,
       headers: { Accept: 'application/json' },
@@ -68,9 +62,6 @@ export function criarMoradoresApi({
       );
     }
 
-    // 2xx sem JSON: um proxy devolvendo HTML, um redirecionamento para a página
-    // de login etc. Sem esta checagem, o chamador receberia null e quebraria
-    // em "Cannot read properties of null (reading 'data')".
     if (payload === null) {
       throw new ApiError(
         `Resposta inesperada do servidor (HTTP ${response.status}): o corpo não é JSON.`,
@@ -79,36 +70,57 @@ export function criarMoradoresApi({
     }
 
     return payload;
-  }
-
-  return {
-    listar: async ({ pagina = 1, porPagina = 10 } = {}) => {
-      const parametros = new URLSearchParams({
-        pagina: String(pagina),
-        por_pagina: String(porPagina),
-      });
-      const payload = await request(`/moradores?${parametros.toString()}`);
-
-      if (!Array.isArray(payload.data) || !payload.meta || typeof payload.meta !== 'object') {
-        throw new ApiError('Resposta inesperada do servidor: formato de paginação inválido.', 200);
-      }
-
-      return {
-        data: payload.data,
-        meta: payload.meta,
-      };
-    },
-
-    buscar: async (id) => (await request(`/moradores/${id}`)).data,
-
-    criar: async (dados) => (await request('/moradores', { method: 'POST', body: dados })).data,
-
-    atualizar: async (id, dados) => (await request(`/moradores/${id}`, { method: 'PUT', body: dados })).data,
-
-    remover: async (id) => request(`/moradores/${id}`, { method: 'DELETE' }),
   };
 }
 
-/** Instância usada pela aplicação, com a configuração padrão. */
-export const moradoresApi = criarMoradoresApi();
+function criarCrudPaginado(recurso, opcoes = {}) {
+  const request = criarClienteHttp(opcoes);
 
+  async function listar({ pagina = 1, porPagina = 10 } = {}) {
+    const parametros = new URLSearchParams({
+      pagina: String(pagina),
+      por_pagina: String(porPagina),
+    });
+    const payload = await request(`${recurso}?${parametros.toString()}`);
+
+    if (!Array.isArray(payload.data) || !payload.meta || typeof payload.meta !== 'object') {
+      throw new ApiError('Resposta inesperada do servidor: formato de paginação inválido.', 200);
+    }
+
+    return {
+      data: payload.data,
+      meta: payload.meta,
+    };
+  }
+
+  return {
+    listar,
+
+    buscar: async (id) => (await request(`${recurso}/${id}`)).data,
+
+    criar: async (dados) => (await request(recurso, { method: 'POST', body: dados })).data,
+
+    atualizar: async (id, dados) => (await request(`${recurso}/${id}`, { method: 'PUT', body: dados })).data,
+
+    remover: async (id) => request(`${recurso}/${id}`, { method: 'DELETE' }),
+  };
+}
+
+/**
+ * Cria o cliente HTTP da API de moradores.
+ * `baseUrl` e `fetchImpl` entram por parâmetro para permitir testes sem rede (DIP).
+ */
+export function criarMoradoresApi(opcoes = {}) {
+  return criarCrudPaginado('/moradores', opcoes);
+}
+
+/**
+ * Cria o cliente HTTP da API de unidades habitacionais.
+ */
+export function criarUnidadesApi(opcoes = {}) {
+  return criarCrudPaginado('/unidades', opcoes);
+}
+
+/** Instâncias padrão usadas pela aplicação. */
+export const moradoresApi = criarMoradoresApi();
+export const unidadesApi = criarUnidadesApi();

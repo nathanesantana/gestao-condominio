@@ -1,26 +1,10 @@
 /**
- * Controles de paginação da listagem de moradores.
+ * Controles de paginação reutilizáveis para listagens (moradores e unidades).
  * Consulta o DOM sob demanda (sem efeito colateral no import).
  */
 
-let estadoAtual = null;
-let manipuladores = {
-  aoMudarPagina: () => {},
-  aoMudarPorPagina: () => {},
-};
-const elementosVinculados = new WeakSet();
-
 function elemento(seletor) {
   return document.querySelector(seletor);
-}
-
-function vincularUmaVez(no, evento, handler) {
-  if (!no || elementosVinculados.has(no)) {
-    return;
-  }
-
-  no.addEventListener(evento, handler);
-  elementosVinculados.add(no);
 }
 
 /**
@@ -57,111 +41,152 @@ export function calcularPaginasVisiveis(paginaAtual, totalPaginas) {
   return paginas;
 }
 
-export function configurarPaginacao({ aoMudarPagina, aoMudarPorPagina } = {}) {
-  manipuladores = {
-    aoMudarPagina: aoMudarPagina ?? (() => {}),
-    aoMudarPorPagina: aoMudarPorPagina ?? (() => {}),
+export function criarControladorPaginacao(seletores) {
+  let estadoAtual = null;
+  let manipuladores = {
+    aoMudarPagina: () => {},
+    aoMudarPorPagina: () => {},
   };
+  const elementosVinculados = new WeakSet();
 
-  vincularUmaVez(elemento('#botao-pagina-anterior'), 'click', () => {
-    if (estadoAtual?.tem_anterior) {
-      manipuladores.aoMudarPagina(estadoAtual.pagina - 1);
-    }
-  });
-
-  vincularUmaVez(elemento('#botao-pagina-proxima'), 'click', () => {
-    if (estadoAtual?.tem_proxima) {
-      manipuladores.aoMudarPagina(estadoAtual.pagina + 1);
-    }
-  });
-
-  vincularUmaVez(elemento('#por-pagina'), 'change', (evento) => {
-    const novoLimite = Number(evento.target.value);
-
-    if (Number.isInteger(novoLimite) && novoLimite > 0) {
-      manipuladores.aoMudarPorPagina(novoLimite);
-    }
-  });
-}
-
-export function ocultarPaginacao() {
-  estadoAtual = null;
-  const barra = elemento('#paginacao');
-
-  if (barra) {
-    barra.hidden = true;
-  }
-}
-
-export function renderizarPaginacao(meta, quantidadeNaPagina) {
-  const barra = elemento('#paginacao');
-
-  if (!barra) {
-    return;
-  }
-
-  if (!meta || meta.total <= 0) {
-    ocultarPaginacao();
-    return;
-  }
-
-  estadoAtual = meta;
-  barra.hidden = false;
-
-  const inicio = (meta.pagina - 1) * meta.por_pagina + 1;
-  const fim = Math.min(meta.total, inicio + Math.max(quantidadeNaPagina, 0) - 1);
-  const resumo = elemento('#resumo-paginacao');
-
-  if (resumo) {
-    resumo.textContent = `Mostrando ${inicio}–${fim} de ${meta.total}`;
-  }
-
-  const seletorLimite = elemento('#por-pagina');
-  if (seletorLimite) {
-    seletorLimite.value = String(meta.por_pagina);
-  }
-
-  const botaoAnterior = elemento('#botao-pagina-anterior');
-  if (botaoAnterior) {
-    botaoAnterior.disabled = !meta.tem_anterior;
-  }
-
-  const botaoProxima = elemento('#botao-pagina-proxima');
-  if (botaoProxima) {
-    botaoProxima.disabled = !meta.tem_proxima;
-  }
-
-  const listaPaginas = elemento('#lista-paginas');
-  if (!listaPaginas) {
-    return;
-  }
-
-  listaPaginas.replaceChildren();
-
-  calcularPaginasVisiveis(meta.pagina, meta.total_paginas).forEach((item) => {
-    if (item === '...') {
-      const reticencias = document.createElement('span');
-      reticencias.className = 'paginacao-reticencias';
-      reticencias.setAttribute('aria-hidden', 'true');
-      reticencias.textContent = '…';
-      listaPaginas.append(reticencias);
+  function vincularUmaVez(no, evento, handler) {
+    if (!no || elementosVinculados.has(no)) {
       return;
     }
 
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = item === meta.pagina
-      ? 'paginacao-botao paginacao-botao--ativa'
-      : 'paginacao-botao';
-    botao.textContent = String(item);
-    botao.setAttribute('aria-label', `Página ${item}`);
+    no.addEventListener(evento, handler);
+    elementosVinculados.add(no);
+  }
 
-    if (item === meta.pagina) {
-      botao.setAttribute('aria-current', 'page');
-    } else {
-      botao.addEventListener('click', () => manipuladores.aoMudarPagina(item));
+  function configurar({ aoMudarPagina, aoMudarPorPagina } = {}) {
+    manipuladores = {
+      aoMudarPagina: aoMudarPagina ?? (() => {}),
+      aoMudarPorPagina: aoMudarPorPagina ?? (() => {}),
+    };
+
+    vincularUmaVez(elemento(seletores.botaoAnterior), 'click', () => {
+      if (estadoAtual?.tem_anterior) {
+        manipuladores.aoMudarPagina(estadoAtual.pagina - 1);
+      }
+    });
+
+    vincularUmaVez(elemento(seletores.botaoProxima), 'click', () => {
+      if (estadoAtual?.tem_proxima) {
+        manipuladores.aoMudarPagina(estadoAtual.pagina + 1);
+      }
+    });
+
+    vincularUmaVez(elemento(seletores.seletorLimite), 'change', (evento) => {
+      const novoLimite = Number(evento.target.value);
+
+      if (Number.isInteger(novoLimite) && novoLimite > 0) {
+        manipuladores.aoMudarPorPagina(novoLimite);
+      }
+    });
+  }
+
+  function ocultar() {
+    estadoAtual = null;
+    const barra = elemento(seletores.barra);
+
+    if (barra) {
+      barra.hidden = true;
+    }
+  }
+
+  function renderizar(meta, quantidadeNaPagina) {
+    const barra = elemento(seletores.barra);
+
+    if (!barra) {
+      return;
     }
 
-    listaPaginas.append(botao);
-  });
+    if (!meta || meta.total <= 0) {
+      ocultar();
+      return;
+    }
+
+    estadoAtual = meta;
+    barra.hidden = false;
+
+    const inicio = (meta.pagina - 1) * meta.por_pagina + 1;
+    const fim = Math.min(meta.total, inicio + Math.max(quantidadeNaPagina, 0) - 1);
+    const resumo = elemento(seletores.resumo);
+
+    if (resumo) {
+      resumo.textContent = `Mostrando ${inicio}–${fim} de ${meta.total}`;
+    }
+
+    const seletorLimite = elemento(seletores.seletorLimite);
+    if (seletorLimite) {
+      seletorLimite.value = String(meta.por_pagina);
+    }
+
+    const botaoAnterior = elemento(seletores.botaoAnterior);
+    if (botaoAnterior) {
+      botaoAnterior.disabled = !meta.tem_anterior;
+    }
+
+    const botaoProxima = elemento(seletores.botaoProxima);
+    if (botaoProxima) {
+      botaoProxima.disabled = !meta.tem_proxima;
+    }
+
+    const listaPaginas = elemento(seletores.listaPaginas);
+    if (!listaPaginas) {
+      return;
+    }
+
+    listaPaginas.replaceChildren();
+
+    calcularPaginasVisiveis(meta.pagina, meta.total_paginas).forEach((item) => {
+      if (item === '...') {
+        const reticencias = document.createElement('span');
+        reticencias.className = 'paginacao-reticencias';
+        reticencias.setAttribute('aria-hidden', 'true');
+        reticencias.textContent = '…';
+        listaPaginas.append(reticencias);
+        return;
+      }
+
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = item === meta.pagina
+        ? 'paginacao-botao paginacao-botao--ativa'
+        : 'paginacao-botao';
+      botao.textContent = String(item);
+      botao.setAttribute('aria-label', `Página ${item}`);
+
+      if (item === meta.pagina) {
+        botao.setAttribute('aria-current', 'page');
+      } else {
+        botao.addEventListener('click', () => manipuladores.aoMudarPagina(item));
+      }
+
+      listaPaginas.append(botao);
+    });
+  }
+
+  return { configurar, ocultar, renderizar };
+}
+
+const paginacaoMoradores = criarControladorPaginacao({
+  barra: '#paginacao',
+  resumo: '#resumo-paginacao',
+  seletorLimite: '#por-pagina',
+  botaoAnterior: '#botao-pagina-anterior',
+  botaoProxima: '#botao-pagina-proxima',
+  listaPaginas: '#lista-paginas',
+});
+
+export function configurarPaginacao(opcoes) {
+  paginacaoMoradores.configurar(opcoes);
+}
+
+export function ocultarPaginacao() {
+  paginacaoMoradores.ocultar();
+}
+
+export function renderizarPaginacao(meta, quantidadeNaPagina) {
+  paginacaoMoradores.renderizar(meta, quantidadeNaPagina);
 }
