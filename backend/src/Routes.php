@@ -4,42 +4,54 @@ declare(strict_types=1);
 
 namespace App;
 
-use App\Controller\MoradorController;
+use App\Controller\CrudController;
 use App\Http\Request;
 use App\Http\Response;
 use App\Http\Router;
 
 /**
  * Tabela de rotas da API.
- * Separada do Bootstrap para que um novo endpoint não exija
- * editar a composição de dependências.
+ * Aberta para registrar qualquer recurso CRUD via mapa "/caminho" => fábrica
+ * sem alterar assinaturas ou duplicar verbos REST (OCP).
  *
- * O controller entra como fábrica (callable): só é construído quando uma rota
- * de /moradores casa. /health e caminhos inexistentes não abrem conexão com o
- * banco.
+ * Os controllers entram como fábricas (callable): só são construídos quando uma
+ * rota correspondente casa. /health e caminhos inexistentes não abrem conexão
+ * com o banco.
  */
 final class Routes
 {
     /**
-     * @param callable(): MoradorController $controller
+     * @param array<string, callable(): CrudController> $recursos
      */
-    public static function register(Router $router, callable $controller): void
+    public static function register(Router $router, array $recursos): void
     {
         $router->get('/health', static fn (): Response => Response::json(['status' => 'ok']));
 
-        $router->get('/moradores', static fn (Request $request): Response => $controller()->index($request));
-        $router->post('/moradores', static fn (Request $request): Response => $controller()->store($request));
+        foreach ($recursos as $caminho => $controller) {
+            self::registerCrud($router, $caminho, $controller);
+        }
+    }
+
+    /**
+     * @param callable(): CrudController $controller
+     */
+    public static function registerCrud(Router $router, string $caminhoBase, callable $controller): void
+    {
+        $base = '/' . trim($caminhoBase, '/');
+
+        $router->get($base, static fn (Request $request): Response => $controller()->index($request));
+        $router->post($base, static fn (Request $request): Response => $controller()->store($request));
 
         $router->get(
-            '/moradores/{id:int}',
+            $base . '/{id:int}',
             static fn (Request $request, array $params): Response => $controller()->show((int) $params['id']),
         );
         $router->put(
-            '/moradores/{id:int}',
+            $base . '/{id:int}',
             static fn (Request $request, array $params): Response => $controller()->update($request, (int) $params['id']),
         );
         $router->delete(
-            '/moradores/{id:int}',
+            $base . '/{id:int}',
             static fn (Request $request, array $params): Response => $controller()->destroy((int) $params['id']),
         );
     }

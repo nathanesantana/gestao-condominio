@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
-use App\Exception\CpfConflictException;
+use App\Exception\DomainConflictException;
 use App\Exception\HttpException;
 use App\Exception\IntegrityConflictException;
 use App\Exception\MethodNotAllowedException;
@@ -14,10 +14,8 @@ use Throwable;
 
 /**
  * Traduz exceções em respostas HTTP.
- * É o único lugar que conhece o formato JSON de erro: as exceções de domínio
- * (NotFoundException, ValidationException, CpfConflictException,
- * IntegrityConflictException) carregam apenas dados semânticos e não conhecem
- * status HTTP nem detalhes de banco de dados (PDO).
+ * Conflitos de unicidade de qualquer entidade estendem DomainConflictException,
+ * evitando editar o handler a cada novo CRUD (OCP).
  */
 final class ErrorHandler
 {
@@ -31,8 +29,8 @@ final class ErrorHandler
             return $this->notFoundResponse($exception);
         }
 
-        if ($exception instanceof CpfConflictException) {
-            return $this->cpfConflictResponse($exception);
+        if ($exception instanceof DomainConflictException) {
+            return $this->domainConflictResponse($exception);
         }
 
         if ($exception instanceof IntegrityConflictException) {
@@ -78,13 +76,13 @@ final class ErrorHandler
         ], 404);
     }
 
-    private function cpfConflictResponse(CpfConflictException $exception): Response
+    private function domainConflictResponse(DomainConflictException $exception): Response
     {
         return Response::json([
             'error' => [
-                'code' => 'cpf_conflict',
+                'code' => $exception->errorCode(),
                 'message' => $exception->getMessage(),
-                'fields' => ['cpf' => $exception->getMessage()],
+                'fields' => [$exception->field() => $exception->getMessage()],
             ],
         ], 409);
     }

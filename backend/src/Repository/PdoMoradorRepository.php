@@ -27,7 +27,7 @@ final class PdoMoradorRepository implements MoradorRepository
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS
-            . ' FROM moradores ORDER BY ' . $this->dialect->orderByNome()
+            . ' FROM moradores ORDER BY nome ' . $this->dialect->caseInsensitiveCollation() . ', id'
             . ' LIMIT :limite OFFSET :deslocamento',
         );
         $statement->bindValue(':limite', $limite, PDO::PARAM_INT);
@@ -99,14 +99,26 @@ final class PdoMoradorRepository implements MoradorRepository
     public function remover(int $id): bool
     {
         $statement = $this->pdo->prepare('DELETE FROM moradores WHERE id = :id');
-        $statement->execute(['id' => $id]);
+
+        try {
+            $statement->execute(['id' => $id]);
+        } catch (PDOException $exception) {
+            if ($this->dialect->isForeignKeyViolation($exception)) {
+                throw new IntegrityConflictException(
+                    'Não é possível excluir um morador vinculado a uma ou mais unidades.',
+                    $exception,
+                );
+            }
+
+            $this->traduzirErroDePersistencia($exception);
+        }
 
         return $statement->rowCount() > 0;
     }
 
     private function traduzirErroDePersistencia(PDOException $exception): never
     {
-        if ($this->dialect->isCpfUniqueViolation($exception)) {
+        if ($this->dialect->isUniqueViolation($exception, ['cpf'])) {
             throw new CpfConflictException(previous: $exception);
         }
 

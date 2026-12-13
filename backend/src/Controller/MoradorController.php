@@ -13,7 +13,7 @@ use App\Service\MoradorService;
  * Camada HTTP: traduz requisição em chamadas de serviço
  * e delega a serialização da resposta ao MoradorPresenter.
  */
-final class MoradorController
+final class MoradorController implements CrudController
 {
     public function __construct(private readonly MoradorService $service)
     {

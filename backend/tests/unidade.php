@@ -15,6 +15,7 @@ declare(strict_types=1);
 require __DIR__ . '/assertivas.php';
 require_once dirname(__DIR__) . '/src/autoload.php';
 require_once __DIR__ . '/repositorioEmMemoria.php';
+require_once __DIR__ . '/repositorioUnidadesEmMemoria.php';
 require_once __DIR__ . '/contrato.php';
 
 foreach (glob(__DIR__ . '/grupos/*.php') ?: [] as $arquivo) {
@@ -28,6 +29,7 @@ function bancoEmMemoria(): PDO
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     ]);
+    $pdo->exec('PRAGMA foreign_keys = ON');
 
     $esquema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
     afirmar('database/schema.sql precisa existir', $esquema !== false);
@@ -43,9 +45,24 @@ $testes = [
     'rotas' => 'testeRotas',
     'serviço' => 'testeServico',
     'erros' => 'testeErros',
+    'unidades' => 'testeUnidades',
     'contrato: SQLite' => static fn (): int
         => contrato(new App\Repository\PdoMoradorRepository(bancoEmMemoria()), 'sqlite'),
     'contrato: memória' => static fn (): int => contrato(new MoradorRepositoryEmMemoria(), 'memória'),
+    'contrato unidades: SQLite' => static function (): int {
+        $pdo = bancoEmMemoria();
+
+        return contratoUnidades(
+            new App\Repository\PdoUnidadeRepository($pdo),
+            new App\Repository\PdoMoradorRepository($pdo),
+            'sqlite',
+        );
+    },
+    'contrato unidades: memória' => static function (): int {
+        $moradores = new MoradorRepositoryEmMemoria();
+
+        return contratoUnidades(new UnidadeRepositoryEmMemoria($moradores), $moradores, 'memória');
+    },
 ];
 
 $inicio = hrtime(true);

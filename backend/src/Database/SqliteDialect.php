@@ -8,9 +8,9 @@ use PDOException;
 
 final class SqliteDialect implements SqlDialect
 {
-    public function orderByNome(): string
+    public function caseInsensitiveCollation(): string
     {
-        return 'nome COLLATE NOCASE, id';
+        return 'COLLATE NOCASE';
     }
 
     public function currentTimestampSql(): string
@@ -23,7 +23,7 @@ final class SqliteDialect implements SqlDialect
         return (string) $exception->getCode() === '23000';
     }
 
-    public function isCpfUniqueViolation(PDOException $exception): bool
+    public function isUniqueViolation(PDOException $exception, array $termosObrigatorios): bool
     {
         if (!$this->isIntegrityViolation($exception)) {
             return false;
@@ -31,6 +31,25 @@ final class SqliteDialect implements SqlDialect
 
         $mensagem = strtolower($exception->getMessage());
 
-        return str_contains($mensagem, 'cpf') && str_contains($mensagem, 'unique');
+        if (!str_contains($mensagem, 'unique')) {
+            return false;
+        }
+
+        foreach ($termosObrigatorios as $termo) {
+            if (!str_contains($mensagem, strtolower($termo))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function isForeignKeyViolation(PDOException $exception): bool
+    {
+        if (!$this->isIntegrityViolation($exception)) {
+            return false;
+        }
+
+        return str_contains(strtolower($exception->getMessage()), 'foreign key constraint');
     }
 }

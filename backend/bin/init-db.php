@@ -64,6 +64,11 @@ if ($pdo === null) {
     exit(1);
 }
 
-$pdo->exec($schema);
+$semComentarios = preg_replace('/^\s*--.*$/m', '', $schema) ?? $schema;
+$comandos = array_values(array_filter(array_map('trim', explode(';', $semComentarios))));
+
+foreach ($comandos as $comando) {
+    $pdo->exec($comando);
+}
 
 fwrite(STDOUT, sprintf("[init-db] Banco %s pronto%s", $driver->description(), PHP_EOL));

@@ -36,11 +36,18 @@ function testeRotas(): int
 
     $router = new Router();
 
-    Routes::register($router, static function () use (&$construcoes): never {
-        $construcoes++;
+    Routes::register($router, [
+        '/moradores' => static function () use (&$construcoes): never {
+            $construcoes++;
 
-        throw new RuntimeException('a fábrica não deveria ser chamada');
-    });
+            throw new RuntimeException('a fábrica não deveria ser chamada');
+        },
+        '/unidades' => static function () use (&$construcoes): never {
+            $construcoes++;
+
+            throw new RuntimeException('fábrica de unidades chamada');
+        },
+    ]);
 
     $health = $router->dispatch(pedidoDeTeste('GET', '/health'));
     afirmarIgual(200, $health->status, '/health responde 200');
@@ -68,6 +75,13 @@ function testeRotas(): int
     );
     $casos++;
     afirmarIgual(1, $construcoes, 'uma única vez por requisição');
+    $casos++;
+
+    $disparouUnidade = capturar(static fn (): Response => $router->dispatch(pedidoDeTeste('GET', '/unidades')));
+    afirmar(
+        'Routes::register aceita múltiplos recursos via mapa sem alterar assinatura',
+        $disparouUnidade instanceof RuntimeException && $disparouUnidade->getMessage() === 'fábrica de unidades chamada',
+    );
     $casos++;
 
     $tipoInvalido = capturar(static function (): void {

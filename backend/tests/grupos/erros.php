@@ -12,6 +12,7 @@ use App\Database\SqliteDriver;
 use App\Domain\Cpf;
 use App\Domain\Morador;
 use App\Exception\CpfConflictException;
+use App\Exception\DomainConflictException;
 use App\Exception\HttpException;
 use App\Exception\IntegrityConflictException;
 use App\Exception\MethodNotAllowedException;
@@ -98,20 +99,38 @@ function testeErros(): int
     );
     $casos++;
 
-    // Dialeto MySQL reconhece Duplicate entry na chave uk_moradores_cpf sem acoplar ErrorHandler ao PDO.
+    // Dialeto MySQL reconhece Duplicate entry de forma genérica (OCP / ISP).
     $mysqlDialect = new MysqlDialect();
     $erroMysql = new PDOException(
         "SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '11144477735' for key 'moradores.uk_moradores_cpf'",
         23000,
     );
     afirmar(
-        'MysqlDialect identifica violação de unicidade de CPF',
-        $mysqlDialect->isCpfUniqueViolation($erroMysql),
+        'MysqlDialect identifica violação de unicidade de CPF via termos',
+        $mysqlDialect->isUniqueViolation($erroMysql, ['cpf']),
     );
     $casos++;
     afirmar(
         'MysqlDialect não classifica NOT NULL como violação de CPF',
-        !$mysqlDialect->isCpfUniqueViolation(new PDOException("Column 'nome' cannot be null", 23000)),
+        !$mysqlDialect->isUniqueViolation(new PDOException("Column 'nome' cannot be null", 23000), ['cpf']),
+    );
+    $casos++;
+
+    // Qualquer nova subclasse de DomainConflictException funciona sem editar ErrorHandler (OCP).
+    $conflitoCustom = $handler->toResponse(new class () extends DomainConflictException {
+        public function __construct()
+        {
+            parent::__construct('placa_conflict', 'placa', 'Placa já cadastrada.');
+        }
+    });
+    afirmarIgual(
+        [409, 'placa_conflict', ['placa' => 'Placa já cadastrada.']],
+        [
+            $conflitoCustom->status,
+            $conflitoCustom->body['error']['code'] ?? '',
+            $conflitoCustom->body['error']['fields'] ?? [],
+        ],
+        'ErrorHandler traduz qualquer DomainConflictException para 409 sem modificação (OCP)',
     );
     $casos++;
 

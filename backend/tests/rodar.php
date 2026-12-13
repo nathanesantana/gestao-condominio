@@ -17,6 +17,7 @@ require __DIR__ . '/assertivas.php';
 require __DIR__ . '/http.php';
 require __DIR__ . '/apoioHttp.php';
 require __DIR__ . '/casos/crud.php';
+require __DIR__ . '/casos/unidades.php';
 require __DIR__ . '/casos/protocolo.php';
 
 define('URL', rtrim(getenv('APP_URL') ?: 'http://localhost:8081', '/'));
@@ -32,6 +33,7 @@ $testes = [
     'buscar' => 'testeBuscar',
     'atualizar' => 'testeAtualizar',
     'remover' => 'testeRemover',
+    'unidades crud + 1:N' => 'testeUnidadesCrud',
     'rota inexistente' => 'testeRotaInexistente',
     'método não permitido' => 'testeMetodoNaoPermitido',
     'json inválido' => 'testeJsonInvalido',

@@ -12,3 +12,17 @@ CREATE TABLE IF NOT EXISTS moradores (
 );
 
 CREATE INDEX IF NOT EXISTS idx_moradores_nome ON moradores (nome);
+
+CREATE TABLE IF NOT EXISTS unidades (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    bloco              TEXT NOT NULL,
+    numero_apartamento TEXT NOT NULL,
+    andar              INTEGER NOT NULL CHECK (andar >= 0),
+    id_morador         INTEGER NOT NULL,
+    criado_em          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    atualizado_em      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (bloco COLLATE NOCASE, numero_apartamento COLLATE NOCASE),
+    FOREIGN KEY (id_morador) REFERENCES moradores (id) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_unidades_morador ON unidades (id_morador);
