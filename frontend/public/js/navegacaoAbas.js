@@ -77,12 +77,6 @@ export function criarNavegacaoAbas({
       });
     });
 
-    doc?.querySelector('#botao-inicio')?.addEventListener('click', (evento) => {
-      evento.preventDefault();
-      const escolhida = ativar(padrao);
-      aoMudar?.(escolhida);
-    });
-
     win?.addEventListener('hashchange', () => {
       const escolhida = ativar(secaoDoHash(), { atualizarHash: false });
       aoMudar?.(escolhida);

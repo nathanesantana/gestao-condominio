@@ -129,33 +129,49 @@ body {
   color: rgba(255, 255, 255, 0.9);
 }
 
-.topo-acoes {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-shrink: 0;
-}
-
 .topo-abas {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem;
-  border-radius: 999px;
-  background: rgba(41, 37, 34, 0.18);
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: rgba(41, 37, 34, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  flex-shrink: 0;
 }
 
 .topo-aba {
-  min-height: 36px;
-  padding: 0.35rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.45rem 1.25rem;
   border: none;
-  border-radius: 999px;
+  border-radius: 9px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
   font-weight: 600;
+  letter-spacing: 0.01em;
   white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.topo-aba-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.topo-aba-icone svg {
+  width: 100%;
+  height: 100%;
 }
 
 .topo-aba:hover {
@@ -172,34 +188,7 @@ body {
 .topo-aba--ativa:hover {
   background: #FFFFFF;
   color: var(--cor-primaria-escura);
-  box-shadow: 0 2px 6px rgba(41, 37, 34, 0.16);
-}
-
-.topo-home {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  color: #FFFFFF;
-  text-decoration: none;
-  flex-shrink: 0;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.topo-home:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.topo-home:focus-visible {
-  outline: 2px solid #FFFFFF;
-  outline-offset: 2px;
-}
-
-.topo-home svg {
-  width: 26px;
-  height: 26px;
+  box-shadow: 0 2px 8px rgba(41, 37, 34, 0.18), 0 1px 2px rgba(41, 37, 34, 0.08);
 }
 
 .conteudo {
@@ -827,28 +816,23 @@ tbody tr:hover {
 @media (max-width: 768px) {
   .topo-interno {
     flex-wrap: wrap;
-    gap: 0.65rem 1rem;
+    gap: 0.75rem 1rem;
   }
 
   .topo-marca {
     flex: 1 1 220px;
   }
 
-  .topo-acoes {
-    width: 100%;
-    justify-content: space-between;
-  }
-
   .topo-abas {
-    flex: 1;
+    width: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .topo-aba {
-    min-height: 40px;
+    min-height: 42px;
     width: 100%;
-    padding: 0.4rem 0.75rem;
+    padding: 0.45rem 0.85rem;
   }
 
   body {

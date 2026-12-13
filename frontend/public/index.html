@@ -49,33 +49,47 @@
         </div>
       </div>
 
-      <div class="topo-acoes">
-        <nav class="topo-abas" aria-label="Cadastros do sistema">
-          <button
-            type="button"
-            class="topo-aba topo-aba--ativa"
-            data-aba="moradores"
-            aria-current="page"
-          >
-            Moradores
-          </button>
-          <button
-            type="button"
-            class="topo-aba"
-            data-aba="unidades"
-          >
-            Unidades
-          </button>
-        </nav>
+      <nav class="topo-abas" aria-label="Cadastros do sistema">
+        <button
+          type="button"
+          class="topo-aba topo-aba--ativa"
+          data-aba="moradores"
+          aria-current="page"
+        >
+          <span class="topo-aba-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </span>
+          <span>Moradores</span>
+        </button>
 
-        <a href="#moradores" id="botao-inicio" class="topo-home" aria-label="Início" title="Início">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-            <path d="M3 10.5L12 3l9 7.5"></path>
-            <path d="M5.5 9.5V20h13V9.5"></path>
-            <path d="M9.5 20v-6h5v6"></path>
-          </svg>
-        </a>
-      </div>
+        <button
+          type="button"
+          class="topo-aba"
+          data-aba="unidades"
+        >
+          <span class="topo-aba-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+              <path d="M9 22v-4h6v4"></path>
+              <path d="M8 6h.01"></path>
+              <path d="M16 6h.01"></path>
+              <path d="M12 6h.01"></path>
+              <path d="M8 10h.01"></path>
+              <path d="M16 10h.01"></path>
+              <path d="M12 10h.01"></path>
+              <path d="M8 14h.01"></path>
+              <path d="M16 14h.01"></path>
+              <path d="M12 14h.01"></path>
+            </svg>
+          </span>
+          <span>Unidades</span>
+        </button>
+      </nav>
     </div>
   </header>
 
