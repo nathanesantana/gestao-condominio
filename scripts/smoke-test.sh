@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Teste de fumaça (smoke test) do CRUD de moradores, sem depender de jq.
+# Teste de fumaça (smoke test) dos CRUDs de moradores e unidades (1:N), sem jq.
 # Uso: ./scripts/smoke-test.sh
 # Variáveis opcionais: API_URL (padrão http://localhost:8081),
 #                      FRONTEND_URL (padrão http://localhost:8080)
@@ -64,7 +64,7 @@ verificar_status 'Header Access-Control-Allow-Origin' \
   'access-control-allow-origin: http://localhost:8080' \
   "$(echo "$cabecalho" | tr '[:upper:]' '[:lower:]')"
 
-echo "== 4. Cadastro (POST) =="
+echo "== 4. Cadastro de morador (POST /moradores) =="
 cpf=$(gerar_cpf_valido)
 payload=$(printf '{"nome":"Maria da Silva","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
 
@@ -76,30 +76,29 @@ verificar_status 'POST /moradores' '201' "$status"
 
 id=$(printf '%s' "$corpo" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
 if [ -n "$id" ]; then
-  echo "  [OK]   id retornado: $id"
+  echo "  [OK]   id morador retornado: $id"
 else
   echo "  [FALHA] resposta sem id: $corpo"
   falhas=$((falhas + 1))
   exit 1
 fi
 
-echo "== 5. CPF duplicado deve ser rejeitado =="
+echo "== 5. CPF duplicado e inválido devem ser rejeitados =="
 status=$(status_http -X POST "$API_URL/moradores" -H 'Content-Type: application/json' -d "$payload")
 verificar_status 'POST /moradores (CPF repetido)' '422' "$status"
 
-echo "== 6. CPF inválido deve ser rejeitado =="
 status=$(status_http -X POST "$API_URL/moradores" -H 'Content-Type: application/json' \
   -d '{"nome":"Joao Souza","cpf":"111.111.111-11","rg":"MG-1234567","nome_genitora":"Rita Souza"}')
 verificar_status 'POST /moradores (CPF inválido)' '422' "$status"
 
-echo "== 7. Listagem e busca (GET) =="
+echo "== 6. Listagem e busca de moradores (GET) =="
 status=$(status_http "$API_URL/moradores")
 verificar_status 'GET /moradores' '200' "$status"
 
 status=$(status_http "$API_URL/moradores/$id")
 verificar_status "GET /moradores/$id" '200' "$status"
 
-echo "== 8. Atualização (PUT) =="
+echo "== 7. Atualização de morador (PUT) =="
 atualizado=$(printf '{"nome":"Maria da Silva Santos","cpf":"%s","rg":"12.345.678-9","nome_genitora":"Ana da Silva"}' "$cpf")
 resposta=$(curl -s -w '\n%{http_code}' -X PUT "$API_URL/moradores/$id" \
   -H 'Content-Type: application/json' -d "$atualizado")
@@ -122,7 +121,48 @@ status=$(status_http -X PUT "$API_URL/moradores/999999" \
   -H 'Content-Type: application/json' -d "$atualizado")
 verificar_status 'PUT /moradores/999999 (id inexistente)' '404' "$status"
 
-echo "== 9. Remoção (DELETE) =="
+echo "== 8. CRUD de unidades e integridade 1:N (/unidades) =="
+bloco="Bloco S$((RANDOM % 90 + 10))"
+payload_unidade=$(printf '{"bloco":"%s","numero_apartamento":"101","andar":1,"id_morador":%s}' "$bloco" "$id")
+
+resposta=$(curl -s -w '\n%{http_code}' -X POST "$API_URL/unidades" \
+  -H 'Content-Type: application/json' -d "$payload_unidade")
+status=$(echo "$resposta" | tail -n 1)
+corpo=$(echo "$resposta" | sed '$d')
+verificar_status 'POST /unidades' '201' "$status"
+
+id_unidade=$(printf '%s' "$corpo" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+if [ -n "$id_unidade" ]; then
+  echo "  [OK]   id unidade retornado: $id_unidade"
+else
+  echo "  [FALHA] resposta de unidade sem id: $corpo"
+  falhas=$((falhas + 1))
+  exit 1
+fi
+
+status=$(status_http -X POST "$API_URL/unidades" -H 'Content-Type: application/json' -d "$payload_unidade")
+verificar_status 'POST /unidades (bloco + apto repetidos)' '422' "$status"
+
+status=$(status_http "$API_URL/unidades")
+verificar_status 'GET /unidades' '200' "$status"
+
+status=$(status_http "$API_URL/unidades/$id_unidade")
+verificar_status "GET /unidades/$id_unidade" '200' "$status"
+
+unidade_atualizada=$(printf '{"bloco":"%s","numero_apartamento":"101","andar":0,"id_morador":%s}' "$bloco" "$id")
+status=$(status_http -X PUT "$API_URL/unidades/$id_unidade" -H 'Content-Type: application/json' -d "$unidade_atualizada")
+verificar_status "PUT /unidades/$id_unidade (andar térreo)" '200' "$status"
+
+status=$(status_http -X DELETE "$API_URL/moradores/$id")
+verificar_status "DELETE /moradores/$id (vinculado a unidade deve retornar 409)" '409' "$status"
+
+status=$(status_http -X DELETE "$API_URL/unidades/$id_unidade")
+verificar_status "DELETE /unidades/$id_unidade" '204' "$status"
+
+status=$(status_http "$API_URL/unidades/$id_unidade")
+verificar_status "GET /unidades/$id_unidade após exclusão" '404' "$status"
+
+echo "== 9. Remoção do morador após desvincular unidade (DELETE) =="
 status=$(status_http -X DELETE "$API_URL/moradores/$id")
 verificar_status "DELETE /moradores/$id" '204' "$status"
 
